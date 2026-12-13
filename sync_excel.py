@@ -12,12 +12,14 @@
 """
 
 import argparse
+import base64
 import datetime
 import hashlib
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -490,11 +492,133 @@ def cmd_pull(args):
     print(f"[OK] Refreshed cloud plan_state.json (next recommended: {plan['recommendedDay']})")
 
 
+def cmd_deploy_github(args):
+    token = (args.token or "").strip()
+    token_file = os.path.join(APP_DIR, "token.txt")
+    if not token and os.path.exists(token_file):
+        with open(token_file, "r", encoding="utf-8") as f:
+            token = f.read().strip()
+    if not token:
+        raise RuntimeError("请提供 --token 或将 Token 存入 d:\\锻炼\\gym-app\\token.txt")
+
+    user = github_api("GET", "https://api.github.com/user", token)
+    login = user["login"]
+    repo_name = args.repo or "gym-companion"
+    pages_url = f"https://{login}.github.io/{repo_name}/"
+    print(f"[1/5] Authenticated GitHub user: {login}")
+
+    # Create public repo if not exists (GitHub Free requires public repo for GitHub Pages)
+    try:
+        github_api("GET", f"https://api.github.com/repos/{login}/{repo_name}", token)
+        print(f"[2/5] Repository {login}/{repo_name} already exists.")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            github_api(
+                "POST",
+                "https://api.github.com/user/repos",
+                token,
+                {"name": repo_name, "private": False, "description": "Mobile PWA Workout Companion"},
+            )
+            print(f"[2/5] Created repository: {login}/{repo_name}")
+        else:
+            raise
+
+    # Push main branch without storing token in .git/config
+    remote_url = f"https://github.com/{login}/{repo_name}.git"
+    subprocess.run(["git", "remote", "remove", "origin"], cwd=APP_DIR, capture_output=True)
+    subprocess.run(["git", "remote", "add", "origin", remote_url], cwd=APP_DIR, check=True)
+    basic = base64.b64encode(f"x-access-token:{token}".encode("utf-8")).decode("ascii")
+    subprocess.run(
+        ["git", "-c", f"http.extraheader=AUTHORIZATION: basic {basic}", "push", "-u", "origin", "main", "--force"],
+        cwd=APP_DIR,
+        check=True,
+    )
+    print(f"[3/5] Pushed PWA code to {remote_url}")
+
+    # Enable GitHub Pages on main branch root
+    try:
+        github_api(
+            "POST",
+            f"https://api.github.com/repos/{login}/{repo_name}/pages",
+            token,
+            {"source": {"branch": "main", "path": "/"}},
+        )
+        print(f"[4/5] Enabled GitHub Pages -> {pages_url}")
+    except urllib.error.HTTPError as e:
+        if e.code in (409, 422):
+            print(f"[4/5] GitHub Pages already active -> {pages_url}")
+        else:
+            print(f"[WARN] Pages API returned HTTP {e.code}; can enable manually in Settings -> Pages.")
+
+    # Create or reuse Private Gist
+    existing_gist_id = ""
+    if os.path.exists(LOCAL_CFG_PATH):
+        try:
+            with open(LOCAL_CFG_PATH, "r", encoding="utf-8") as f:
+                existing_gist_id = json.load(f).get("gistId", "")
+        except Exception:
+            pass
+
+    plan = export_plan_from_excel(MASTER_XLSX)
+    write_plan_json(plan, PLAN_JSON_PATH)
+    if existing_gist_id:
+        github_api(
+            "PATCH",
+            f"https://api.github.com/gists/{existing_gist_id}",
+            token,
+            {"files": {"plan_state.json": {"content": json.dumps(plan, ensure_ascii=False, indent=2)}}},
+        )
+        gist_id = existing_gist_id
+    else:
+        init_logs = {"schemaVersion": 1, "updatedAt": plan["generatedAt"], "sessions": {}, "cardioLogs": {}}
+        res = github_api(
+            "POST",
+            "https://api.github.com/gists",
+            token,
+            {
+                "description": "四练轮转随身训练助手 · 私密同步数据 (Private)",
+                "public": False,
+                "files": {
+                    "plan_state.json": {"content": json.dumps(plan, ensure_ascii=False, indent=2)},
+                    "workout_logs.json": {"content": json.dumps(init_logs, ensure_ascii=False, indent=2)},
+                },
+            },
+        )
+        gist_id = res["id"]
+
+    cfg = {"username": login, "repo": repo_name, "pagesUrl": pages_url, "gistId": gist_id, "token": token}
+    with open(LOCAL_CFG_PATH, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
+    print(f"[5/5] Private Gist ready: {gist_id}")
+
+    pair_url = f"{pages_url}#gist={gist_id}&token={token}"
+    qr_html_path = os.path.join(APP_DIR, "pair_qr.local.html")
+    qr_img_api = f"https://api.qrserver.com/v1/create-qr-code/?size=280x280&data={urllib.parse.quote(pair_url, safe='')}"
+    with open(qr_html_path, "w", encoding="utf-8") as f:
+        f.write(
+            f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>手机扫码一键配对</title>
+            <style>body{{background:#0f172a;color:#f1f5f9;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:95vh;text-align:center;padding:20px}}
+            .box{{background:#1e293b;padding:28px;border-radius:20px;max-width:460px;border:1px solid #334155}}
+            img{{background:#fff;padding:12px;border-radius:12px;margin:16px 0}}
+            a{{color:#38bdf8;word-break:break-all;font-size:13px}}</style></head>
+            <body><div class="box"><h2>📱 手机相机/微信/浏览器扫码配对</h2>
+            <p>注意：GitHub Pages 首次部署约需等待 <b>40–60 秒</b> 生效。<br>用手机 Chrome 打开后，点右上角菜单 <b>「添加到主屏幕 / 安装应用」</b> 即可！</p>
+            <img src="{qr_img_api}" width="260" height="260" alt="QR"/>
+            <p>或直接发到手机点开专属配对链接：<br><a href="{pair_url}">{pages_url}#gist=...</a></p></div></body></html>"""
+        )
+    print(f"[READY] App URL: {pages_url}")
+    print(f"[READY] Local QR Pairing Page: {qr_html_path}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Excel <-> Gym PWA Sync Bridge")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("export")
+
+    p_deploy = sub.add_parser("deploy-github")
+    p_deploy.add_argument("--token", default="")
+    p_deploy.add_argument("--repo", default="gym-companion")
 
     p_init = sub.add_parser("init-gist")
     p_init.add_argument("--token", required=True)
@@ -509,6 +633,8 @@ def main():
     args = parser.parse_args()
     if args.cmd == "export":
         cmd_export(args)
+    elif args.cmd == "deploy-github":
+        cmd_deploy_github(args)
     elif args.cmd == "init-gist":
         cmd_init_gist(args)
     elif args.cmd == "push":
