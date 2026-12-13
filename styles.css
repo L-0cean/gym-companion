@@ -546,11 +546,11 @@ button, input, textarea {
 .set-row {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   background: rgba(15, 23, 42, 0.55);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 7px 8px;
+  padding: 6px 7px;
 }
 
 .set-row.set-warmup {
@@ -564,7 +564,7 @@ button, input, textarea {
 }
 
 .set-label {
-  width: 48px;
+  width: 38px;
   flex-shrink: 0;
   font-size: 12px;
   font-weight: 700;
@@ -595,24 +595,25 @@ button, input, textarea {
   background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: 10px;
-  height: 42px;
+  height: 46px;
   overflow: hidden;
   min-width: 0;
 }
 
 .step-btn {
-  width: 32px;
+  width: 27px;
   height: 100%;
   background: var(--bg-elevated);
   border: none;
   color: #cbd5e1;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
 }
 .step-btn:active {
   background: #334155;
@@ -621,35 +622,40 @@ button, input, textarea {
 .step-val-wrap {
   flex: 1;
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 0 2px;
+  padding: 2px 1px;
+  gap: 1px;
 }
 
 .step-input {
   width: 100%;
-  min-width: 28px;
+  min-width: 0;
   background: transparent;
   border: none;
   text-align: center;
-  font-size: 15.5px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
   outline: none;
   padding: 0;
 }
 
 .step-unit {
-  font-size: 11px;
-  color: var(--text-dim);
-  margin-right: 4px;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--text-muted);
+  margin: 0;
   flex-shrink: 0;
+  pointer-events: none;
 }
 
 .hold-timer-trigger {
-  height: 42px;
-  padding: 0 10px;
+  height: 46px;
+  padding: 0 9px;
   border-radius: 10px;
   background: rgba(56, 189, 248, 0.15);
   border: 1px solid rgba(56, 189, 248, 0.4);
@@ -661,8 +667,8 @@ button, input, textarea {
 }
 
 .check-btn {
-  width: 46px;
-  height: 42px;
+  width: 42px;
+  height: 46px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--bg-elevated);

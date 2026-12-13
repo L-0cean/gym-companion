@@ -1020,8 +1020,8 @@
   function renderSetRowHtml(block, s, rState, exInfo) {
     const isWarm = s.setType === '热身' || s.setType === '轻试';
     const labelText = isWarm
-      ? (s.setType === '轻试' ? '轻试' : `热身${s.setNum}`)
-      : (s.setType === '可选' ? `可选${s.setNum}` : `第${s.setNum}组`);
+      ? (s.setType === '轻试' ? '轻试' : `热${s.setNum}`)
+      : (s.setType === '可选' ? `选${s.setNum}` : `${s.setNum}组`);
 
     const uType = isWarm && exInfo.unitType === 'kg' ? 'kg' : exInfo.unitType;
     let inputsHtml = '';
@@ -1114,17 +1114,7 @@
     `;
   }
 
-  function propagateWeightIfSet1(block, editedSet, newWeightFormatted, sess) {
-    if (editedSet.setType !== '正式' || editedSet.setNum !== 1) return;
-    block.sets.forEach((other) => {
-      if (other.setType === '正式' && other.row !== editedSet.row) {
-        const r = sess.rows[String(other.row)];
-        if (r && !r.done && !r.touchedWeight) {
-          r.k = newWeightFormatted;
-        }
-      }
-    });
-  }
+  // Per-set weight is kept 100% independent so user can freely adjust any individual set (e.g. drop-set or lighter technique set).
 
   function bindWorkoutCardEvents(dayObj, sess) {
     const container = document.getElementById('cardsContainer');
@@ -1197,7 +1187,6 @@
           const uType = (sObj.setType === '热身' || sObj.setType === '轻试') && exInfo.unitType === 'kg' ? 'kg' : exInfo.unitType;
           r.k = formatWeightForExcel(nextNum, uType);
           r.touchedWeight = true;
-          propagateWeightIfSet1(block, sObj, r.k, sess);
           saveLogs(true);
           renderWorkoutDay(dayObj);
         });
@@ -1218,7 +1207,6 @@
           const uType = (sObj.setType === '热身' || sObj.setType === '轻试') && exInfo.unitType === 'kg' ? 'kg' : exInfo.unitType;
           r.k = formatWeightForExcel(parseNumericLevelOrWeight(el.value, 0), uType);
           r.touchedWeight = true;
-          propagateWeightIfSet1(block, sObj, r.k, sess);
           saveLogs(true);
           renderWorkoutDay(dayObj);
         });
@@ -1258,7 +1246,6 @@
           if (r.done) {
             r.k = formatWeightForExcel(r.k, uType);
             r.l = parseNumericLevelOrWeight(r.l, sObj.defaultReps || 10);
-            propagateWeightIfSet1(block, sObj, r.k, sess);
             sess.date = sess.date || todayStr();
             vibrate(25);
             startStopwatchIfNeeded();
@@ -1374,7 +1361,13 @@
     document.getElementById('btnTimerPlus').addEventListener('click', () => adjustTimer(30));
     document.getElementById('btnTimerSkip').addEventListener('click', () => stopTimer(false));
     document.getElementById('sessionStopwatch').addEventListener('click', toggleStopwatch);
-    document.getElementById('btnRefreshCloud').addEventListener('click', () => pullFromCloud(false));
+    document.getElementById('btnRefreshCloud').addEventListener('click', async () => {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        regs.forEach((r) => r.update());
+      }
+      pullFromCloud(false);
+    });
     document.getElementById('btnOpenSettings').addEventListener('click', () => openSettingsModal());
     document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
 
@@ -1410,9 +1403,16 @@
 
     stopwatchIntervalId = setInterval(updateStopwatchDisplay, 1000);
 
-    // Register Service Worker for offline PWA
+    // Register Service Worker for offline PWA & auto-reload when a new version activates
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
+      });
+      navigator.serviceWorker.register('./sw.js').then((reg) => reg.update()).catch(() => {});
     }
   }
 
