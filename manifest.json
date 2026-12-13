@@ -1,0 +1,19 @@
+{
+  "name": "四练轮转 · 随身训练助手",
+  "short_name": "训练助手",
+  "description": "A→B 四天顺序轮转随身记录、联动计时器、私教动作指南与云同步",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

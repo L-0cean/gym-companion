@@ -1,0 +1,5 @@
+sync_config.local.json
+pair_qr.local.html
+__pycache__/
+*.pyc
+.DS_Store

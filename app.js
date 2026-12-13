@@ -1,0 +1,1420 @@
+/* 四练轮转 · 随身训练助手 Core Application */
+(function () {
+  'use strict';
+
+  const LS_PLAN_KEY = 'gym_pwa_plan_v1';
+  const LS_LOGS_KEY = 'gym_pwa_logs_v1';
+  const LS_CFG_KEY = 'gym_pwa_sync_cfg_v1';
+  const LS_UI_KEY = 'gym_pwa_ui_v1';
+
+  let planState = null;
+  let logsState = { schemaVersion: 1, updatedAt: null, sessions: {}, cardioLogs: {} };
+  let syncCfg = { gistId: '', token: '', lastSyncAt: null, dirty: false };
+  let uiState = {
+    currentDayId: null,
+    expandedCards: {},
+    openGuides: {},
+    openSwaps: {},
+    openNotes: {},
+    showWarmupBanner: false,
+    stopwatchStartMs: null,
+    stopwatchAccumSec: 0,
+    stopwatchRunning: false
+  };
+
+  // Timer state (timestamp-based so screen lock / backgrounding never loses seconds)
+  let timerState = {
+    active: false,
+    mode: 'rest', // 'rest' | 'prep' | 'hold'
+    label: '',
+    totalSec: 120,
+    endTimeMs: 0,
+    onCompleteHold: null // callback when isometric hold finishes
+  };
+  let timerIntervalId = null;
+  let stopwatchIntervalId = null;
+  let wakeLockSentinel = null;
+  let audioCtx = null;
+
+  // ---------- Utilities ----------
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function nowIso() {
+    return new Date().toISOString();
+  }
+
+  function formatMMSS(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function showToast(msg, durationMs = 2400) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(showToast._tid);
+    showToast._tid = setTimeout(() => el.classList.add('hidden'), durationMs);
+  }
+
+  function getExInfo(exName) {
+    const db = window.EXERCISES_DB || {};
+    if (db[exName]) return db[exName];
+    return {
+      shortName: exName,
+      muscleGroup: '',
+      unitType: 'kg',
+      weightStep: 2.5,
+      repStep: 1,
+      repUnit: '次',
+      restWarmupSec: 60,
+      restWorkSec: 120,
+      holdTimerSec: null,
+      flashCue: '控制离心节奏，全程无痛优先',
+      myInsights: ['按目标 RIR 2–3 控制动作质量，不强行借力'],
+      coreBiomechanics: ['保持核心稳定与关节中立位，出现刺痛立即停组'],
+      quickTags: [],
+      substitutes: []
+    };
+  }
+
+  // ---------- Audio, Vibration & WakeLock ----------
+  function playChime(kind) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const notes = kind === 'go' ? [660, 880] : kind === 'done' ? [587.33, 783.99, 1046.5] : [523.25, 659.25];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.13);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.13 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.13);
+        osc.stop(now + idx * 0.13 + 0.24);
+      });
+    } catch (_) {}
+  }
+
+  function vibrate(pattern) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (_) {}
+  }
+
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !wakeLockSentinel && document.visibilityState === 'visible') {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => {
+          wakeLockSentinel = null;
+        });
+      }
+    } catch (_) {}
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      if (timerState.active || uiState.stopwatchRunning) requestWakeLock();
+      if (timerState.active) tickTimer();
+      updateStopwatchDisplay();
+    }
+  });
+
+  // ---------- Local Storage Persistence ----------
+  function loadLocalState() {
+    try {
+      const savedCfg = localStorage.getItem(LS_CFG_KEY);
+      if (savedCfg) Object.assign(syncCfg, JSON.parse(savedCfg));
+      const savedLogs = localStorage.getItem(LS_LOGS_KEY);
+      if (savedLogs) Object.assign(logsState, JSON.parse(savedLogs));
+      const savedUi = localStorage.getItem(LS_UI_KEY);
+      if (savedUi) Object.assign(uiState, JSON.parse(savedUi));
+      const savedPlan = localStorage.getItem(LS_PLAN_KEY);
+      if (savedPlan) planState = JSON.parse(savedPlan);
+    } catch (_) {}
+  }
+
+  function saveLogs(markDirty = true) {
+    if (markDirty) {
+      logsState.updatedAt = nowIso();
+      syncCfg.dirty = true;
+      saveSyncCfg();
+    }
+    try {
+      localStorage.setItem(LS_LOGS_KEY, JSON.stringify(logsState));
+    } catch (_) {}
+    updateSyncStatusPill();
+  }
+
+  function saveSyncCfg() {
+    try {
+      localStorage.setItem(LS_CFG_KEY, JSON.stringify(syncCfg));
+    } catch (_) {}
+  }
+
+  function saveUiState() {
+    try {
+      localStorage.setItem(LS_UI_KEY, JSON.stringify(uiState));
+    } catch (_) {}
+  }
+
+  function savePlanLocal(plan) {
+    planState = plan;
+    try {
+      localStorage.setItem(LS_PLAN_KEY, JSON.stringify(plan));
+    } catch (_) {}
+  }
+
+  // ---------- URL Hash Pairing (#gist=...&token=...) ----------
+  function checkUrlPairing() {
+    if (!location.hash || location.hash.length < 5) return false;
+    const params = new URLSearchParams(location.hash.slice(1));
+    const gist = params.get('gist');
+    const token = params.get('token');
+    if (gist && token) {
+      syncCfg.gistId = gist.trim();
+      syncCfg.token = token.trim();
+      saveSyncCfg();
+      history.replaceState(null, '', location.pathname + location.search);
+      showToast('🎉 云同步配对成功！正在拉取最新计划...');
+      return true;
+    }
+    return false;
+  }
+
+  // ---------- Session Data Helpers ----------
+  function sessionKeyFor(dayId) {
+    const cyc = planState ? planState.cycle : 5;
+    return `c${cyc}__${dayId}`;
+  }
+
+  function ensureDaySession(dayObj) {
+    const key = sessionKeyFor(dayObj.id);
+    if (!logsState.sessions[key]) {
+      logsState.sessions[key] = {
+        cycle: planState.cycle,
+        sheetName: dayObj.id,
+        date: todayStr(),
+        durationSec: 0,
+        updatedAt: null,
+        blocks: {},
+        rows: {}
+      };
+    }
+    const sess = logsState.sessions[key];
+
+    // Hydrate from Excel snapshot for rows not yet touched locally
+    dayObj.exercises.forEach((block) => {
+      if (!sess.blocks[block.blockId]) {
+        sess.blocks[block.blockId] = {
+          activeExerciseId: block.canonicalName,
+          versionTag: '',
+          note: ''
+        };
+      }
+      const bState = sess.blocks[block.blockId];
+      const existingNotes = [];
+
+      block.sets.forEach((s) => {
+        const rKey = String(s.row);
+        const hasExcelData =
+          (s.excelK !== null && s.excelK !== undefined && String(s.excelK).trim() !== '') ||
+          (s.excelL !== null && s.excelL !== undefined && String(s.excelL).trim() !== '');
+
+        if (!sess.rows[rKey]) {
+          let initK = hasExcelData ? s.excelK : s.defaultWeight;
+          let initL = hasExcelData ? s.excelL : s.defaultReps;
+          sess.rows[rKey] = {
+            done: hasExcelData,
+            touchedWeight: hasExcelData,
+            k: initK,
+            l: initL,
+            m: s.excelM || null,
+            n: s.excelN || null,
+            p: s.excelP || null
+          };
+        }
+        if (s.excelN && !existingNotes.includes(s.excelN)) {
+          existingNotes.push(s.excelN);
+        }
+        if (s.excelP && !bState.versionTag) {
+          bState.versionTag = String(s.excelP);
+        }
+      });
+
+      if (!bState.note && existingNotes.length > 0) {
+        bState.note = existingNotes.join('；');
+      }
+    });
+
+    return sess;
+  }
+
+  function parseNumericLevelOrWeight(val, fallback = 0) {
+    if (val === null || val === undefined || val === '') return fallback;
+    if (typeof val === 'number') return val;
+    const m = String(val).match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : fallback;
+  }
+
+  function formatWeightForExcel(rawVal, unitType) {
+    if (unitType === 'sec') return null;
+    if (unitType === 'level') {
+      const n = parseNumericLevelOrWeight(rawVal, 5);
+      return `${n}格`;
+    }
+    if (unitType === 'bodyweight') {
+      if (!rawVal || rawVal === '自重' || rawVal === 0 || rawVal === '0') return '自重';
+      return rawVal;
+    }
+    if (unitType === 'band') {
+      return rawVal || '黄弹力带';
+    }
+    const num = Number(rawVal);
+    return Number.isFinite(num) ? num : rawVal;
+  }
+
+  // Sync block-level note & versionTag into per-row records for clean Excel writeback
+  function syncBlockMetaToRows(dayObj, block, sess) {
+    const bState = sess.blocks[block.blockId];
+    const formalSets = block.sets.filter((s) => s.setType !== '热身' && s.setType !== '轻试');
+    const targetSets = formalSets.length > 0 ? formalSets : block.sets;
+
+    // P-column version tag goes to completed formal sets (or first formal set)
+    targetSets.forEach((s) => {
+      const r = sess.rows[String(s.row)];
+      if (r) {
+        r.p = bState.versionTag ? bState.versionTag : null;
+      }
+    });
+
+    // N-column note goes to the last completed formal set (or last formal set) to avoid 3x duplication
+    const doneFormal = targetSets.filter((s) => sess.rows[String(s.row)] && sess.rows[String(s.row)].done);
+    const noteHolder = doneFormal.length > 0 ? doneFormal[doneFormal.length - 1] : targetSets[targetSets.length - 1];
+    targetSets.forEach((s) => {
+      const r = sess.rows[String(s.row)];
+      if (!r) return;
+      if (noteHolder && s.row === noteHolder.row) {
+        r.n = bState.note ? bState.note.trim() : null;
+      } else if (r.n === bState.note) {
+        r.n = null;
+      }
+    });
+  }
+
+  // ---------- Stopwatch ----------
+  function startStopwatchIfNeeded() {
+    if (!uiState.stopwatchRunning) {
+      uiState.stopwatchRunning = true;
+      uiState.stopwatchStartMs = Date.now();
+      saveUiState();
+      requestWakeLock();
+    }
+  }
+
+  function toggleStopwatch() {
+    if (uiState.stopwatchRunning) {
+      const elapsed = Math.floor((Date.now() - uiState.stopwatchStartMs) / 1000);
+      uiState.stopwatchAccumSec += Math.max(0, elapsed);
+      uiState.stopwatchRunning = false;
+      uiState.stopwatchStartMs = null;
+      showToast('⏸ 训练计时已暂停（再次点击继续）');
+    } else {
+      uiState.stopwatchRunning = true;
+      uiState.stopwatchStartMs = Date.now();
+      showToast('▶ 训练计时继续');
+    }
+    saveUiState();
+    updateStopwatchDisplay();
+  }
+
+  function getTotalStopwatchSec() {
+    let total = uiState.stopwatchAccumSec || 0;
+    if (uiState.stopwatchRunning && uiState.stopwatchStartMs) {
+      total += Math.max(0, Math.floor((Date.now() - uiState.stopwatchStartMs) / 1000));
+    }
+    return total;
+  }
+
+  function updateStopwatchDisplay() {
+    const el = document.getElementById('sessionStopwatch');
+    if (!el) return;
+    const sec = getTotalStopwatchSec();
+    if (sec === 0 && !uiState.stopwatchRunning) {
+      el.textContent = '⏱ 点完成自动计时';
+      el.classList.remove('running');
+      return;
+    }
+    const min = Math.floor(sec / 60);
+    const rem = sec % 60;
+    el.textContent = `${uiState.stopwatchRunning ? '⏱' : '⏸'} 已练 ${min}:${String(rem).padStart(2, '0')}`;
+    el.classList.toggle('running', uiState.stopwatchRunning);
+  }
+
+  // ---------- Rest & Isometric Hold Timer ----------
+  function startRestTimer(seconds, contextLabel) {
+    clearInterval(timerIntervalId);
+    timerState = {
+      active: true,
+      mode: 'rest',
+      label: contextLabel || '组间休息',
+      totalSec: seconds,
+      endTimeMs: Date.now() + seconds * 1000,
+      onCompleteHold: null
+    };
+    requestWakeLock();
+    renderTimerDock();
+    timerIntervalId = setInterval(tickTimer, 200);
+  }
+
+  function startIsometricHoldTimer(holdSec, exTitle, onDoneCallback) {
+    clearInterval(timerIntervalId);
+    // 3-second get-ready countdown first!
+    timerState = {
+      active: true,
+      mode: 'prep',
+      label: `准备就位 · ${exTitle}`,
+      totalSec: 3,
+      endTimeMs: Date.now() + 3000,
+      nextHoldSec: holdSec,
+      holdTitle: exTitle,
+      onCompleteHold: onDoneCallback
+    };
+    vibrate(40);
+    requestWakeLock();
+    renderTimerDock();
+    timerIntervalId = setInterval(tickTimer, 150);
+  }
+
+  function adjustTimer(deltaSec) {
+    if (!timerState.active) return;
+    timerState.endTimeMs += deltaSec * 1000;
+    timerState.totalSec = Math.max(timerState.totalSec, Math.ceil((timerState.endTimeMs - Date.now()) / 1000));
+    if (timerState.endTimeMs <= Date.now()) {
+      stopTimer(false);
+    } else {
+      tickTimer();
+    }
+  }
+
+  function stopTimer(playAlert = false) {
+    clearInterval(timerIntervalId);
+    const finishedMode = timerState.mode;
+    const cb = timerState.onCompleteHold;
+    timerState.active = false;
+    document.getElementById('timerDock').classList.add('hidden');
+
+    if (playAlert) {
+      if (finishedMode === 'hold') {
+        vibrate([180, 90, 220]);
+        playChime('done');
+        showToast('🔥 支撑到点！已自动勾选本组');
+        if (typeof cb === 'function') cb();
+      } else {
+        vibrate([120, 70, 120]);
+        playChime('rest');
+        showToast('⚡ 休息结束，准备下一组！');
+      }
+    }
+  }
+
+  function tickTimer() {
+    if (!timerState.active) return;
+    const remMs = timerState.endTimeMs - Date.now();
+    if (remMs <= 0) {
+      if (timerState.mode === 'prep') {
+        // Transition seamlessly from 3s prep -> actual isometric hold!
+        vibrate(150);
+        playChime('go');
+        timerState.mode = 'hold';
+        timerState.label = `🔥 支撑保持中 · ${timerState.holdTitle}`;
+        timerState.totalSec = timerState.nextHoldSec;
+        timerState.endTimeMs = Date.now() + timerState.nextHoldSec * 1000;
+        renderTimerDock();
+        return;
+      }
+      stopTimer(true);
+      return;
+    }
+    const remSec = remMs / 1000;
+    const digitsEl = document.getElementById('timerDigits');
+    const fillEl = document.getElementById('timerProgressFill');
+    if (digitsEl) digitsEl.textContent = formatMMSS(remSec);
+    if (fillEl) {
+      const pct = Math.max(0, Math.min(100, (remSec / Math.max(1, timerState.totalSec)) * 100));
+      fillEl.style.width = `${pct}%`;
+    }
+  }
+
+  function renderTimerDock() {
+    const dock = document.getElementById('timerDock');
+    const labelEl = document.getElementById('timerLabel');
+    if (!dock || !timerState.active) return;
+    dock.classList.remove('hidden');
+    dock.classList.toggle('hold-mode', timerState.mode === 'hold' || timerState.mode === 'prep');
+    labelEl.textContent = timerState.label;
+    tickTimer();
+  }
+
+  // ---------- GitHub Private Gist Sync ----------
+  function updateSyncStatusPill() {
+    const dot = document.getElementById('syncDot');
+    const txt = document.getElementById('syncStatusText');
+    if (!dot || !txt) return;
+    dot.className = 'dot';
+    if (!syncCfg.gistId || !syncCfg.token) {
+      txt.textContent = '未配对云端';
+      return;
+    }
+    if (syncCfg.dirty) {
+      dot.classList.add('dirty');
+      txt.textContent = '待同步';
+    } else {
+      dot.classList.add('ok');
+      txt.textContent = '云端已同步';
+    }
+  }
+
+  async function pullFromCloud(silent = false) {
+    if (!syncCfg.gistId || !syncCfg.token) {
+      if (!silent) openSettingsModal();
+      return false;
+    }
+    try {
+      if (!silent) showToast('🔄 正在从 GitHub 拉取最新处方...');
+      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncCfg.gistId)}`, {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${syncCfg.token}`
+        },
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.files && data.files['plan_state.json'] && data.files['plan_state.json'].content) {
+        const remotePlan = JSON.parse(data.files['plan_state.json'].content);
+        const prevCycle = planState ? planState.cycle : null;
+        savePlanLocal(remotePlan);
+        // Switch automatically to recommendedDay if cycle advanced or initial load
+        if (!uiState.currentDayId || (prevCycle && remotePlan.cycle !== prevCycle)) {
+          uiState.currentDayId = remotePlan.recommendedDay || remotePlan.days[0].id;
+          uiState.expandedCards = {};
+          saveUiState();
+        }
+      }
+      if (data.files && data.files['workout_logs.json'] && data.files['workout_logs.json'].content && !syncCfg.dirty) {
+        const remoteLogs = JSON.parse(data.files['workout_logs.json'].content);
+        if (remoteLogs && remoteLogs.sessions) {
+          logsState = remoteLogs;
+          saveLogs(false);
+        }
+      }
+      renderAll();
+      if (!silent) showToast('✅ 已同步最新训练处方');
+      return true;
+    } catch (err) {
+      if (!silent) showToast(`⚠️ 拉取失败 (${err.message})，已使用本地离线缓存`);
+      return false;
+    }
+  }
+
+  async function pushLogsToCloud() {
+    // Record current stopwatch duration into current day session
+    if (planState && uiState.currentDayId && uiState.currentDayId !== 'cardio') {
+      const sKey = sessionKeyFor(uiState.currentDayId);
+      if (logsState.sessions[sKey]) {
+        logsState.sessions[sKey].durationSec = getTotalStopwatchSec();
+        logsState.sessions[sKey].date = logsState.sessions[sKey].date || todayStr();
+        logsState.sessions[sKey].updatedAt = nowIso();
+      }
+    }
+    saveLogs(true);
+
+    if (!syncCfg.gistId || !syncCfg.token) {
+      openSettingsModal('请先配对一次 GitHub Private Gist（或点底部「复制今日战报」发给电脑端）');
+      return;
+    }
+
+    const btn = document.getElementById('btnPrimarySync');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '☁️ 正在加密上传至 Private Gist...';
+    }
+
+    try {
+      const payload = {
+        files: {
+          'workout_logs.json': {
+            content: JSON.stringify(logsState, null, 2)
+          }
+        }
+      };
+      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncCfg.gistId)}`, {
+        method: 'PATCH',
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${syncCfg.token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      syncCfg.dirty = false;
+      syncCfg.lastSyncAt = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+      saveSyncCfg();
+      updateSyncStatusPill();
+      renderFinishPanel();
+      vibrate([80, 50, 120]);
+      showToast('🎉 云同步成功！回电脑说一声「练完了」即可更新 Excel');
+    } catch (err) {
+      showToast(`⚠️ 网络暂时不通 (${err.message})，记录已安全保存在本机！`, 3500);
+      renderFinishPanel();
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function buildTextSummaryForCurrentDay() {
+    if (!planState) return '';
+    if (uiState.currentDayId === 'cardio') {
+      const lines = [`【第${planState.cycle}轮 · 爬坡有氧实录】(${todayStr()})`];
+      Object.values(logsState.cardioLogs || {}).forEach((c) => {
+        if (c && c.done && c.cycle === planState.cycle) {
+          lines.push(`- ${c.label}: ${c.mainMinutes}min | 速度 ${c.mainSpeed} | 坡度 ${c.mainIncline} | RPE ${c.mainRpe} ${c.note ? '｜' + c.note : ''}`);
+        }
+      });
+      return lines.join('\n');
+    }
+    const dayObj = planState.days.find((d) => d.id === uiState.currentDayId);
+    if (!dayObj) return '';
+    const sess = ensureDaySession(dayObj);
+    const min = Math.round((getTotalStopwatchSec() || sess.durationSec || 0) / 60);
+    const lines = [`【第${planState.cycle}轮 · ${dayObj.id}】(${sess.date || todayStr()}${min ? ` · 耗时约${min}min` : ''})`];
+
+    dayObj.exercises.forEach((block) => {
+      const bState = sess.blocks[block.blockId];
+      const doneSets = block.sets.filter((s) => sess.rows[String(s.row)] && sess.rows[String(s.row)].done);
+      if (doneSets.length === 0 && !bState.note) return;
+      const formalDone = doneSets.filter((s) => s.setType !== '热身' && s.setType !== '轻试');
+      const warmDone = doneSets.filter((s) => s.setType === '热身' || s.setType === '轻试');
+      const parts = [];
+      if (warmDone.length > 0) {
+        parts.push('热身 ' + warmDone.map((s) => {
+          const r = sess.rows[String(s.row)];
+          return `${r.k ?? ''}×${r.l ?? ''}`;
+        }).join('/'));
+      }
+      if (formalDone.length > 0) {
+        parts.push('正式 ' + formalDone.map((s) => {
+          const r = sess.rows[String(s.row)];
+          return r.k !== null && r.k !== '' && r.k !== undefined ? `${r.k}×${r.l}` : `${r.l}s`;
+        }).join(' / '));
+      }
+      const ver = bState.versionTag ? ` [${bState.versionTag}]` : '';
+      const note = bState.note ? ` （备注：${bState.note}）` : '';
+      lines.push(`- ${block.canonicalName}${ver}：${parts.join('；')}${note}`);
+    });
+    return lines.join('\n');
+  }
+
+  async function copySummaryToClipboard() {
+    const text = buildTextSummaryForCurrentDay();
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('📋 今日战报已复制，可直接粘贴发到对话窗口！');
+    } catch (_) {
+      prompt('长按全选复制今日训练记录：', text);
+    }
+  }
+
+  // ---------- Rendering ----------
+  function isDayCompleted(dayObj) {
+    const sess = ensureDaySession(dayObj);
+    const formalSets = [];
+    dayObj.exercises.forEach((b) => {
+      b.sets.forEach((s) => {
+        if (s.setType === '正式') formalSets.push(s);
+      });
+    });
+    if (formalSets.length === 0) return false;
+    const doneCount = formalSets.filter((s) => sess.rows[String(s.row)] && sess.rows[String(s.row)].done).length;
+    return dayObj.completedInExcel || doneCount >= Math.max(1, formalSets.length - 2);
+  }
+
+  function computeActiveCardFocus(dayObj, sess) {
+    // Expand the first exercise card that still has uncompleted formal sets
+    for (const block of dayObj.exercises) {
+      const formal = block.sets.filter((s) => s.setType === '正式');
+      const target = formal.length > 0 ? formal : block.sets;
+      const allDone = target.every((s) => sess.rows[String(s.row)] && sess.rows[String(s.row)].done);
+      if (!allDone) return block.blockId;
+    }
+    return dayObj.exercises[0] ? dayObj.exercises[0].blockId : null;
+  }
+
+  function renderTabs() {
+    const nav = document.getElementById('dayTabs');
+    const badge = document.getElementById('cycleBadge');
+    if (!nav || !planState) return;
+    badge.textContent = `第 ${planState.cycle} 轮`;
+
+    // Determine dynamic recommended day (first uncompleted workout day)
+    let recDayId = planState.recommendedDay;
+    const firstUnfinished = planState.days.find((d) => !isDayCompleted(d));
+    if (firstUnfinished) recDayId = firstUnfinished.id;
+
+    let html = '';
+    planState.days.forEach((d) => {
+      const done = isDayCompleted(d);
+      const isRec = d.id === recDayId && !done;
+      const isActive = uiState.currentDayId === d.id;
+      let mark = '';
+      if (done) mark = `<span class="tab-mark done">✓</span>`;
+      else if (isRec) mark = `<span class="tab-mark rec">今日</span>`;
+
+      html += `<button class="day-tab ${isActive ? 'active' : ''} ${isRec ? 'recommended' : ''}" data-day="${esc(d.id)}">
+        <span>${esc(d.shortLabel)}</span>${mark}
+      </button>`;
+    });
+
+    const isCardio = uiState.currentDayId === 'cardio';
+    html += `<button class="day-tab ${isCardio ? 'active' : ''}" data-day="cardio">🏃 爬坡有氧</button>`;
+    nav.innerHTML = html;
+
+    nav.querySelectorAll('.day-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        uiState.currentDayId = btn.getAttribute('data-day');
+        saveUiState();
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
+  function renderCardioView() {
+    const banner = document.getElementById('dayBanner');
+    const container = document.getElementById('cardsContainer');
+    const tpl = planState.cardioTemplate;
+
+    banner.innerHTML = `
+      <div class="day-banner-top">
+        <h1>${esc(tpl.title)}</h1>
+        <span class="day-progress-text">RPE 4–6 舒适有氧</span>
+      </div>
+      <div class="warmup-details" style="border-top:none;margin-top:2px;padding-top:0;">
+        ${tpl.tips.map((t) => `<div>• ${esc(t)}</div>`).join('')}
+      </div>
+    `;
+
+    let html = '';
+    tpl.slots.forEach((slot, idx) => {
+      const cKey = `c${planState.cycle}__${slot.slotId}`;
+      if (!logsState.cardioLogs[cKey]) {
+        logsState.cardioLogs[cKey] = {
+          cycle: planState.cycle,
+          slotId: slot.slotId,
+          label: slot.label,
+          date: todayStr(),
+          done: false,
+          mainMinutes: 30,
+          mainSpeed: '5.2',
+          mainIncline: '6%',
+          mainRpe: '5',
+          note: ''
+        };
+      }
+      const cLog = logsState.cardioLogs[cKey];
+      html += `
+        <article class="ex-card ${cLog.done ? 'card-done' : 'card-active'}">
+          <div class="ex-card-header">
+            <div class="ex-title-group">
+              <div class="ex-title-row">
+                <span class="ex-index">${cLog.done ? '✓' : idx + 1}</span>
+                <h2 class="ex-name">${esc(slot.label)}</h2>
+              </div>
+            </div>
+          </div>
+          <div class="ex-card-body">
+            <div class="flash-cue">⚡ 热身 5min (0→2%) → 主段 25–30min (5–8%) → 冷身 5min (降至 0–1%)</div>
+            <div class="sets-container">
+              <div class="set-row ${cLog.done ? 'set-done' : ''}">
+                <div class="set-label">主段</div>
+                <div class="set-inputs">
+                  <div class="stepper">
+                    <div class="step-val-wrap">
+                      <input class="step-input cardio-field" data-ckey="${esc(cKey)}" data-field="mainMinutes" inputmode="numeric" value="${esc(cLog.mainMinutes)}" />
+                      <span class="step-unit">分</span>
+                    </div>
+                  </div>
+                  <div class="stepper">
+                    <div class="step-val-wrap">
+                      <input class="step-input cardio-field" data-ckey="${esc(cKey)}" data-field="mainSpeed" inputmode="decimal" value="${esc(cLog.mainSpeed)}" />
+                      <span class="step-unit">km/h</span>
+                    </div>
+                  </div>
+                  <div class="stepper">
+                    <div class="step-val-wrap">
+                      <input class="step-input cardio-field" data-ckey="${esc(cKey)}" data-field="mainIncline" value="${esc(cLog.mainIncline)}" />
+                      <span class="step-unit">坡度</span>
+                    </div>
+                  </div>
+                </div>
+                <button class="check-btn cardio-done-btn" data-ckey="${esc(cKey)}">✓</button>
+              </div>
+            </div>
+            <div class="note-area">
+              <input class="note-input cardio-field" style="min-height:38px" data-ckey="${esc(cKey)}" data-field="note" placeholder="平均心率 / 最高心率 / 体感备注..." value="${esc(cLog.note)}" />
+            </div>
+          </div>
+        </article>
+      `;
+    });
+
+    container.innerHTML = html;
+
+    container.querySelectorAll('.cardio-field').forEach((inp) => {
+      inp.addEventListener('change', () => {
+        const ck = inp.getAttribute('data-ckey');
+        const fd = inp.getAttribute('data-field');
+        logsState.cardioLogs[ck][fd] = inp.value;
+        logsState.cardioLogs[ck].date = todayStr();
+        saveLogs(true);
+      });
+    });
+
+    container.querySelectorAll('.cardio-done-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ck = btn.getAttribute('data-ckey');
+        logsState.cardioLogs[ck].done = !logsState.cardioLogs[ck].done;
+        logsState.cardioLogs[ck].date = todayStr();
+        vibrate(30);
+        saveLogs(true);
+        renderAll();
+      });
+    });
+  }
+
+  function renderWorkoutDay(dayObj) {
+    const sess = ensureDaySession(dayObj);
+    const banner = document.getElementById('dayBanner');
+    const container = document.getElementById('cardsContainer');
+
+    // Count formal working sets completed
+    let formalDone = 0;
+    let formalTotal = 0;
+    dayObj.exercises.forEach((b) => {
+      b.sets.forEach((s) => {
+        if (s.setType === '正式') {
+          formalTotal++;
+          if (sess.rows[String(s.row)] && sess.rows[String(s.row)].done) formalDone++;
+        }
+      });
+    });
+    const pct = formalTotal > 0 ? Math.round((formalDone / formalTotal) * 100) : 0;
+
+    banner.innerHTML = `
+      <div class="day-banner-top">
+        <h1>${esc(dayObj.title)}</h1>
+        <span class="day-progress-text">正式组 ${formalDone} / ${formalTotal}</span>
+      </div>
+      <div class="progress-bar-outer">
+        <div class="progress-bar-inner" style="width:${pct}%"></div>
+      </div>
+      <div class="warmup-toggle" id="warmupToggle">
+        <span>🔥 练前热身与本练原则</span>
+        <span>${uiState.showWarmupBanner ? '收起 ▲' : '展开 ▼'}</span>
+      </div>
+      <div class="warmup-details ${uiState.showWarmupBanner ? '' : 'hidden'}">
+        ${dayObj.warmupTips.map((t) => `<div>• ${esc(t)}</div>`).join('')}
+      </div>
+    `;
+
+    document.getElementById('warmupToggle').addEventListener('click', () => {
+      uiState.showWarmupBanner = !uiState.showWarmupBanner;
+      saveUiState();
+      renderWorkoutDay(dayObj);
+    });
+
+    const autoFocusId = computeActiveCardFocus(dayObj, sess);
+
+    let cardsHtml = '';
+    dayObj.exercises.forEach((block, idx) => {
+      const bState = sess.blocks[block.blockId];
+      const activeId = bState.activeExerciseId || block.canonicalName;
+      const isSwapped = activeId !== block.canonicalName;
+      const exInfo = getExInfo(activeId);
+      const baseExInfo = getExInfo(block.canonicalName);
+
+      const workSets = block.sets.filter((s) => s.setType !== '热身' && s.setType !== '轻试');
+      const checkTarget = workSets.length > 0 ? workSets : block.sets;
+      const allWorkDone = checkTarget.every((s) => sess.rows[String(s.row)] && sess.rows[String(s.row)].done);
+
+      // Determine expanded state: explicit user toggle wins; otherwise collapse completed cards & expand remaining
+      let isExpanded;
+      if (uiState.expandedCards[block.blockId] !== undefined) {
+        isExpanded = uiState.expandedCards[block.blockId];
+      } else {
+        isExpanded = !allWorkDone;
+      }
+      const isFocused = block.blockId === autoFocusId && !allWorkDone;
+
+      // Summary line when collapsed
+      const summaryParts = checkTarget
+        .filter((s) => sess.rows[String(s.row)] && sess.rows[String(s.row)].done)
+        .map((s) => {
+          const r = sess.rows[String(s.row)];
+          return exInfo.unitType === 'sec' ? `${r.l}s` : `${r.k ?? ''}×${r.l ?? ''}`;
+        });
+      const summaryLine = summaryParts.length > 0
+        ? `✓ 已完成：${summaryParts.join(' / ')}${bState.versionTag ? ' · ' + bState.versionTag : ''}`
+        : '';
+
+      // Mode badge color
+      let modeClass = 'mode-opt';
+      if (block.modeBadge && block.modeBadge.includes('突破')) modeClass = 'mode-break';
+      else if (block.modeBadge && block.modeBadge.includes('巩固')) modeClass = 'mode-hold';
+
+      const guideOpen = !!uiState.openGuides[block.blockId];
+      const swapOpen = !!uiState.openSwaps[block.blockId];
+      const noteOpen = !!uiState.openNotes[block.blockId] || !!bState.note;
+
+      // Merge substitutes list from canonical exercise
+      const subsList = baseExInfo.substitutes || [];
+
+      // Quick tags from active exercise
+      const tagsList = exInfo.quickTags || [];
+
+      cardsHtml += `
+        <article class="ex-card ${allWorkDone ? 'card-done' : ''} ${isFocused ? 'card-active' : ''}" data-block="${esc(block.blockId)}">
+          <div class="ex-card-header" data-action="toggle-card" data-block="${esc(block.blockId)}">
+            <div class="ex-title-group">
+              <div class="ex-title-row">
+                <span class="ex-index">${allWorkDone ? '✓' : idx + 1}</span>
+                <h2 class="ex-name">${esc(exInfo.shortName || activeId)}</h2>
+                <span class="muscle-tag">${esc(exInfo.muscleGroup || block.primaryMuscle)}</span>
+                ${isSwapped ? `<span class="swapped-badge">已换平替</span>` : ''}
+              </div>
+              ${!isExpanded && summaryLine ? `<div class="ex-collapsed-summary">${esc(summaryLine)}</div>` : ''}
+            </div>
+            <div class="ex-header-btns">
+              ${subsList.length > 0 || isSwapped ? `<button class="mini-btn ${swapOpen ? 'active' : ''}" data-action="toggle-swap" data-block="${esc(block.blockId)}">⇄ 换动作</button>` : ''}
+              <button class="mini-btn ${guideOpen ? 'active' : ''}" data-action="toggle-guide" data-block="${esc(block.blockId)}">📖 要点</button>
+            </div>
+          </div>
+
+          <div class="ex-card-body ${isExpanded ? '' : 'hidden'}">
+            <div class="rx-box">
+              <div class="rx-line">
+                ${block.modeBadge ? `<span class="mode-badge ${modeClass}">${esc(block.modeBadge)}</span>` : ''}
+                <span>${esc(isSwapped ? `原计划：${block.canonicalName}｜已切换为 ${exInfo.shortName}（按目标 RIR ${block.targetRir} 控制）` : block.prescription)}</span>
+              </div>
+              <div class="rx-meta">
+                <span>🎯 目标 RIR：${esc(block.targetRir)}</span>
+                <span>⏱ 建议休息：${esc(block.restHint)}（默认 ${exInfo.restWorkSec}s）</span>
+              </div>
+            </div>
+
+            <div class="flash-cue">⚡ ${esc(exInfo.flashCue)}</div>
+
+            <!-- 动作指南双层抽屉 -->
+            <div class="drawer ${guideOpen ? '' : 'hidden'}">
+              <div class="drawer-section">
+                <div class="drawer-title">🎯 你的私教原话 & 实战踩坑心得</div>
+                <ul class="guide-list">
+                  ${(exInfo.myInsights || []).map((li) => `<li>${esc(li)}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="drawer-section">
+                <div class="drawer-title bio">🔬 公认核心铁律 & 安全止损线</div>
+                <ul class="guide-list">
+                  ${(exInfo.coreBiomechanics || []).map((li) => `<li>${esc(li)}</li>`).join('')}
+                </ul>
+              </div>
+            </div>
+
+            <!-- 人多一键换动作抽屉 -->
+            <div class="drawer ${swapOpen ? '' : 'hidden'}">
+              <div class="drawer-title">⇄ 器械排队？一键切换等效平替（自动记入 Excel P列）</div>
+              <div class="sub-options">
+                ${isSwapped ? `
+                  <button class="sub-option-btn" data-action="pick-sub" data-block="${esc(block.blockId)}" data-subid="${esc(block.canonicalName)}" data-subtag="">
+                    <div>
+                      <div class="sub-opt-name">↩ 换回原计划：${esc(block.canonicalName)}</div>
+                      <div class="sub-opt-reason">恢复原处方追踪</div>
+                    </div>
+                  </button>
+                ` : ''}
+                ${subsList.map((sub) => `
+                  <button class="sub-option-btn ${activeId === sub.id ? 'selected' : ''}" data-action="pick-sub" data-block="${esc(block.blockId)}" data-subid="${esc(sub.id)}" data-subtag="${esc(sub.tagValue)}">
+                    <div>
+                      <div class="sub-opt-name">${esc(sub.label)}</div>
+                      <div class="sub-opt-reason">${esc(sub.reason)}</div>
+                    </div>
+                    <span>切换 →</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 快捷握法/机台标签（直通 Excel P列） -->
+            ${tagsList.length > 0 || bState.versionTag ? `
+              <div class="chips-row">
+                ${tagsList.map((tag) => `
+                  <button class="chip ${bState.versionTag === tag ? 'selected' : ''}" data-action="toggle-tag" data-block="${esc(block.blockId)}" data-tag="${esc(tag)}">
+                    ${esc(tag)}
+                  </button>
+                `).join('')}
+                ${bState.versionTag && !tagsList.includes(bState.versionTag) ? `
+                  <span class="chip selected">${esc(bState.versionTag)}</span>
+                ` : ''}
+              </div>
+            ` : ''}
+
+            <!-- 逐组录入行 -->
+            <div class="sets-container">
+              ${block.sets.map((s) => renderSetRowHtml(block, s, sess.rows[String(s.row)], exInfo)).join('')}
+            </div>
+
+            <!-- 体感/疑问备注（直通 Excel N列） -->
+            <div class="note-area">
+              <button class="note-toggle-btn" data-action="toggle-note" data-block="${esc(block.blockId)}">
+                💬 ${bState.note ? '已记体感/疑问（点击收起）' : '记体感 / 留疑问（同步至 Excel N列）'}
+              </button>
+              <textarea class="note-input ${noteOpen ? '' : 'hidden'}" data-action="edit-note" data-block="${esc(block.blockId)}" placeholder="例如：最后2个左手吃力 / 某角度发力疑问...">${esc(bState.note)}</textarea>
+            </div>
+          </div>
+        </article>
+      `;
+    });
+
+    container.innerHTML = cardsHtml;
+    bindWorkoutCardEvents(dayObj, sess);
+  }
+
+  function renderSetRowHtml(block, s, rState, exInfo) {
+    const isWarm = s.setType === '热身' || s.setType === '轻试';
+    const labelText = isWarm
+      ? (s.setType === '轻试' ? '轻试' : `热身${s.setNum}`)
+      : (s.setType === '可选' ? `可选${s.setNum}` : `第${s.setNum}组`);
+
+    const uType = isWarm && exInfo.unitType === 'kg' ? 'kg' : exInfo.unitType;
+    let inputsHtml = '';
+
+    if (uType === 'sec') {
+      const secVal = parseNumericLevelOrWeight(rState.l, exInfo.holdTimerSec || 40);
+      inputsHtml = `
+        <button class="hold-timer-trigger" data-action="start-hold" data-block="${esc(block.blockId)}" data-row="${s.row}">
+          ⏱ ${secVal}s 跟练
+        </button>
+        <div class="stepper">
+          <button class="step-btn" data-action="step-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="-5">−</button>
+          <div class="step-val-wrap">
+            <input class="step-input" data-action="input-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" inputmode="numeric" value="${esc(secVal)}" />
+            <span class="step-unit">${esc(exInfo.repUnit || '秒')}</span>
+          </div>
+          <button class="step-btn" data-action="step-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="5">+</button>
+        </div>
+      `;
+    } else if (uType === 'level') {
+      const lvlNum = parseNumericLevelOrWeight(rState.k, 5);
+      const repNum = parseNumericLevelOrWeight(rState.l, 15);
+      inputsHtml = `
+        <div class="stepper">
+          <button class="step-btn" data-action="step-weight" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="-1">−</button>
+          <div class="step-val-wrap">
+            <input class="step-input" data-action="input-weight" data-row="${s.row}" data-block="${esc(block.blockId)}" inputmode="numeric" value="${esc(lvlNum)}" />
+            <span class="step-unit">格</span>
+          </div>
+          <button class="step-btn" data-action="step-weight" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="1">+</button>
+        </div>
+        <div class="stepper">
+          <button class="step-btn" data-action="step-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="-1">−</button>
+          <div class="step-val-wrap">
+            <input class="step-input" data-action="input-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" inputmode="numeric" value="${esc(repNum)}" />
+            <span class="step-unit">次</span>
+          </div>
+          <button class="step-btn" data-action="step-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="1">+</button>
+        </div>
+      `;
+    } else if (uType === 'bodyweight' || uType === 'band') {
+      const wLabel = rState.k || (uType === 'band' ? '弹力带' : '自重');
+      const repNum = parseNumericLevelOrWeight(rState.l, 10);
+      inputsHtml = `
+        <div class="stepper" style="flex:0.85">
+          <div class="step-val-wrap">
+            <input class="step-input" style="font-size:13.5px" data-action="input-weight-text" data-row="${s.row}" data-block="${esc(block.blockId)}" value="${esc(wLabel)}" />
+          </div>
+        </div>
+        <div class="stepper">
+          <button class="step-btn" data-action="step-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="-1">−</button>
+          <div class="step-val-wrap">
+            <input class="step-input" data-action="input-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" inputmode="numeric" value="${esc(repNum)}" />
+            <span class="step-unit">${esc(exInfo.repUnit || '次')}</span>
+          </div>
+          <button class="step-btn" data-action="step-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="1">+</button>
+        </div>
+      `;
+    } else {
+      // Standard kg + reps
+      const wVal = parseNumericLevelOrWeight(rState.k, s.defaultWeight || 20);
+      const repVal = parseNumericLevelOrWeight(rState.l, s.defaultReps || 10);
+      const wStep = exInfo.weightStep || 2.5;
+      inputsHtml = `
+        <div class="stepper">
+          <button class="step-btn" data-action="step-weight" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="${-wStep}">−</button>
+          <div class="step-val-wrap">
+            <input class="step-input" data-action="input-weight" data-row="${s.row}" data-block="${esc(block.blockId)}" inputmode="decimal" value="${esc(wVal)}" />
+            <span class="step-unit">kg</span>
+          </div>
+          <button class="step-btn" data-action="step-weight" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="${wStep}">+</button>
+        </div>
+        <div class="stepper">
+          <button class="step-btn" data-action="step-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="-1">−</button>
+          <div class="step-val-wrap">
+            <input class="step-input" data-action="input-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" inputmode="numeric" value="${esc(repVal)}" />
+            <span class="step-unit">${esc(exInfo.repUnit || '次')}</span>
+          </div>
+          <button class="step-btn" data-action="step-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="1">+</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="set-row ${isWarm ? 'set-warmup' : ''} ${rState.done ? 'set-done' : ''}" data-row="${s.row}">
+        <div class="set-label">${esc(labelText)}</div>
+        <div class="set-inputs">${inputsHtml}</div>
+        <button class="check-btn" data-action="toggle-done" data-block="${esc(block.blockId)}" data-row="${s.row}" aria-label="完成本组">✓</button>
+      </div>
+    `;
+  }
+
+  function propagateWeightIfSet1(block, editedSet, newWeightFormatted, sess) {
+    if (editedSet.setType !== '正式' || editedSet.setNum !== 1) return;
+    block.sets.forEach((other) => {
+      if (other.setType === '正式' && other.row !== editedSet.row) {
+        const r = sess.rows[String(other.row)];
+        if (r && !r.done && !r.touchedWeight) {
+          r.k = newWeightFormatted;
+        }
+      }
+    });
+  }
+
+  function bindWorkoutCardEvents(dayObj, sess) {
+    const container = document.getElementById('cardsContainer');
+
+    // Header & button clicks via delegation
+    container.querySelectorAll('[data-action]').forEach((el) => {
+      const action = el.getAttribute('data-action');
+      const blockId = el.getAttribute('data-block');
+      const rowStr = el.getAttribute('data-row');
+      const block = dayObj.exercises.find((b) => b.blockId === blockId);
+      if (!block) return;
+      const bState = sess.blocks[blockId];
+      const exInfo = getExInfo(bState.activeExerciseId || block.canonicalName);
+
+      if (action === 'toggle-card') {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('.ex-header-btns')) return;
+          const workSets = block.sets.filter((s) => s.setType !== '热身' && s.setType !== '轻试');
+          const allDone = (workSets.length ? workSets : block.sets).every((s) => sess.rows[String(s.row)].done);
+          const cur = uiState.expandedCards[blockId] !== undefined ? uiState.expandedCards[blockId] : !allDone;
+          uiState.expandedCards[blockId] = !cur;
+          saveUiState();
+          renderWorkoutDay(dayObj);
+        });
+      } else if (action === 'toggle-guide') {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          uiState.openGuides[blockId] = !uiState.openGuides[blockId];
+          uiState.expandedCards[blockId] = true;
+          saveUiState();
+          renderWorkoutDay(dayObj);
+        });
+      } else if (action === 'toggle-swap') {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          uiState.openSwaps[blockId] = !uiState.openSwaps[blockId];
+          uiState.expandedCards[blockId] = true;
+          saveUiState();
+          renderWorkoutDay(dayObj);
+        });
+      } else if (action === 'pick-sub') {
+        el.addEventListener('click', () => {
+          const subId = el.getAttribute('data-subid');
+          const subTag = el.getAttribute('data-subtag');
+          bState.activeExerciseId = subId;
+          bState.versionTag = subTag || '';
+          uiState.openSwaps[blockId] = false;
+          uiState.openGuides[blockId] = true; // Auto-show the new exercise's guide!
+          syncBlockMetaToRows(dayObj, block, sess);
+          saveLogs(true);
+          saveUiState();
+          showToast(subTag ? `⇄ 已切换为：${subId}` : `↩ 已恢复原计划：${subId}`);
+          renderWorkoutDay(dayObj);
+        });
+      } else if (action === 'toggle-tag') {
+        el.addEventListener('click', () => {
+          const tag = el.getAttribute('data-tag');
+          bState.versionTag = bState.versionTag === tag ? '' : tag;
+          syncBlockMetaToRows(dayObj, block, sess);
+          saveLogs(true);
+          renderWorkoutDay(dayObj);
+        });
+      } else if (action === 'step-weight') {
+        el.addEventListener('click', () => {
+          const delta = parseFloat(el.getAttribute('data-delta'));
+          const sObj = block.sets.find((s) => String(s.row) === rowStr);
+          const r = sess.rows[rowStr];
+          const curNum = parseNumericLevelOrWeight(r.k, sObj.defaultWeight || 0);
+          const nextNum = Math.max(0, Math.round((curNum + delta) * 100) / 100);
+          const uType = (sObj.setType === '热身' || sObj.setType === '轻试') && exInfo.unitType === 'kg' ? 'kg' : exInfo.unitType;
+          r.k = formatWeightForExcel(nextNum, uType);
+          r.touchedWeight = true;
+          propagateWeightIfSet1(block, sObj, r.k, sess);
+          saveLogs(true);
+          renderWorkoutDay(dayObj);
+        });
+      } else if (action === 'step-rep') {
+        el.addEventListener('click', () => {
+          const delta = parseInt(el.getAttribute('data-delta'), 10);
+          const sObj = block.sets.find((s) => String(s.row) === rowStr);
+          const r = sess.rows[rowStr];
+          const curNum = parseNumericLevelOrWeight(r.l, sObj.defaultReps || 10);
+          r.l = Math.max(1, curNum + delta);
+          saveLogs(true);
+          renderWorkoutDay(dayObj);
+        });
+      } else if (action === 'input-weight') {
+        el.addEventListener('change', () => {
+          const sObj = block.sets.find((s) => String(s.row) === rowStr);
+          const r = sess.rows[rowStr];
+          const uType = (sObj.setType === '热身' || sObj.setType === '轻试') && exInfo.unitType === 'kg' ? 'kg' : exInfo.unitType;
+          r.k = formatWeightForExcel(parseNumericLevelOrWeight(el.value, 0), uType);
+          r.touchedWeight = true;
+          propagateWeightIfSet1(block, sObj, r.k, sess);
+          saveLogs(true);
+          renderWorkoutDay(dayObj);
+        });
+      } else if (action === 'input-weight-text') {
+        el.addEventListener('change', () => {
+          sess.rows[rowStr].k = el.value.trim() || '自重';
+          saveLogs(true);
+        });
+      } else if (action === 'input-rep') {
+        el.addEventListener('change', () => {
+          sess.rows[rowStr].l = Math.max(0, parseNumericLevelOrWeight(el.value, 0));
+          saveLogs(true);
+          renderWorkoutDay(dayObj);
+        });
+      } else if (action === 'start-hold') {
+        el.addEventListener('click', () => {
+          const r = sess.rows[rowStr];
+          const sec = parseNumericLevelOrWeight(r.l, exInfo.holdTimerSec || 40);
+          startStopwatchIfNeeded();
+          startIsometricHoldTimer(sec, exInfo.shortName || block.canonicalName, () => {
+            r.done = true;
+            r.k = null;
+            r.l = sec;
+            syncBlockMetaToRows(dayObj, block, sess);
+            saveLogs(true);
+            renderAll();
+            startRestTimer(exInfo.restWorkSec || 60, `休息 · ${exInfo.shortName}`);
+          });
+        });
+      } else if (action === 'toggle-done') {
+        el.addEventListener('click', () => {
+          const sObj = block.sets.find((s) => String(s.row) === rowStr);
+          const r = sess.rows[rowStr];
+          const uType = (sObj.setType === '热身' || sObj.setType === '轻试') && exInfo.unitType === 'kg' ? 'kg' : exInfo.unitType;
+
+          r.done = !r.done;
+          if (r.done) {
+            r.k = formatWeightForExcel(r.k, uType);
+            r.l = parseNumericLevelOrWeight(r.l, sObj.defaultReps || 10);
+            propagateWeightIfSet1(block, sObj, r.k, sess);
+            sess.date = sess.date || todayStr();
+            vibrate(25);
+            startStopwatchIfNeeded();
+
+            // Auto-collapse card if this was the final working set of the card
+            const workSets = block.sets.filter((s) => s.setType !== '热身' && s.setType !== '轻试');
+            const target = workSets.length ? workSets : block.sets;
+            if (target.every((s) => sess.rows[String(s.row)].done)) {
+              delete uiState.expandedCards[blockId];
+              saveUiState();
+            }
+
+            // Launch zero-switch linked rest timer!
+            const isWarm = sObj.setType === '热身' || sObj.setType === '轻试';
+            const restSec = isWarm ? (exInfo.restWarmupSec || 60) : (exInfo.restWorkSec || 120);
+            const tagLabel = isWarm ? `${exInfo.shortName} 热身` : `${exInfo.shortName} 第${sObj.setNum}组后`;
+            startRestTimer(restSec, `休息 · ${tagLabel}`);
+          }
+          syncBlockMetaToRows(dayObj, block, sess);
+          saveLogs(true);
+          renderAll();
+        });
+      } else if (action === 'toggle-note') {
+        el.addEventListener('click', () => {
+          uiState.openNotes[blockId] = !uiState.openNotes[blockId];
+          saveUiState();
+          renderWorkoutDay(dayObj);
+        });
+      } else if (action === 'edit-note') {
+        el.addEventListener('input', () => {
+          bState.note = el.value;
+          syncBlockMetaToRows(dayObj, block, sess);
+          saveLogs(true);
+        });
+      }
+    });
+  }
+
+  function renderFinishPanel() {
+    const panel = document.getElementById('finishPanel');
+    if (!panel) return;
+    const syncHint = syncCfg.lastSyncAt
+      ? `上次云端同步：今日 ${syncCfg.lastSyncAt}${syncCfg.dirty ? '（有新修改未上传）' : ' ✓'}`
+      : '每填一组均已实时保存在手机本地，锁屏或没网都不会丢';
+
+    panel.innerHTML = `
+      <button class="primary-sync-btn" id="btnPrimarySync">☁️ 完成今日训练 · 云端同步</button>
+      <div class="secondary-row">
+        <button class="secondary-btn" id="btnCopySummary">📋 复制今日战报（离线兜底）</button>
+      </div>
+      <div class="sync-meta-text">${esc(syncHint)}</div>
+    `;
+
+    document.getElementById('btnPrimarySync').addEventListener('click', pushLogsToCloud);
+    document.getElementById('btnCopySummary').addEventListener('click', copySummaryToClipboard);
+  }
+
+  function renderAll() {
+    if (!planState) return;
+    if (!uiState.currentDayId) {
+      const firstUnfinished = planState.days.find((d) => !d.completedInExcel);
+      uiState.currentDayId = firstUnfinished ? firstUnfinished.id : (planState.recommendedDay || planState.days[0].id);
+    }
+    renderTabs();
+    if (uiState.currentDayId === 'cardio') {
+      renderCardioView();
+    } else {
+      const dayObj = planState.days.find((d) => d.id === uiState.currentDayId) || planState.days[0];
+      renderWorkoutDay(dayObj);
+    }
+    renderFinishPanel();
+    updateSyncStatusPill();
+    updateStopwatchDisplay();
+  }
+
+  // ---------- Settings Modal ----------
+  function openSettingsModal(feedbackMsg = '') {
+    document.getElementById('inputGistId').value = syncCfg.gistId || '';
+    document.getElementById('inputGithubToken').value = syncCfg.token || '';
+    document.getElementById('syncFeedback').textContent = feedbackMsg;
+    document.getElementById('settingsModal').classList.remove('hidden');
+  }
+
+  function closeSettingsModal() {
+    document.getElementById('settingsModal').classList.add('hidden');
+  }
+
+  // ---------- Bootstrapping ----------
+  async function init() {
+    loadLocalState();
+    const justPaired = checkUrlPairing();
+
+    // Load bundled plan_state.json first if localStorage doesn't have one yet (or newer generatedAt)
+    try {
+      const res = await fetch('./plan_state.json', { cache: 'no-cache' });
+      if (res.ok) {
+        const bundled = await res.json();
+        if (!planState || (bundled.generatedAt && (!planState.generatedAt || bundled.generatedAt > planState.generatedAt))) {
+          savePlanLocal(bundled);
+        }
+      }
+    } catch (_) {}
+
+    renderAll();
+
+    // If cloud paired, silently check for newer plan in background
+    if (syncCfg.gistId && syncCfg.token) {
+      pullFromCloud(!justPaired);
+    }
+
+    // Global timer & topbar listeners
+    document.getElementById('btnTimerMinus').addEventListener('click', () => adjustTimer(-15));
+    document.getElementById('btnTimerPlus').addEventListener('click', () => adjustTimer(30));
+    document.getElementById('btnTimerSkip').addEventListener('click', () => stopTimer(false));
+    document.getElementById('sessionStopwatch').addEventListener('click', toggleStopwatch);
+    document.getElementById('btnRefreshCloud').addEventListener('click', () => pullFromCloud(false));
+    document.getElementById('btnOpenSettings').addEventListener('click', () => openSettingsModal());
+    document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
+
+    document.getElementById('btnSaveSyncConfig').addEventListener('click', async () => {
+      syncCfg.gistId = document.getElementById('inputGistId').value.trim();
+      syncCfg.token = document.getElementById('inputGithubToken').value.trim();
+      saveSyncCfg();
+      const fb = document.getElementById('syncFeedback');
+      fb.textContent = '正在验证 GitHub Gist 连接...';
+      const ok = await pullFromCloud(true);
+      if (ok) {
+        fb.textContent = '✅ 连接成功！已同步最新训练计划。';
+        setTimeout(closeSettingsModal, 900);
+      } else {
+        fb.textContent = '❌ 连接失败，请检查 Gist ID 和 Token（需勾选 gist 权限）。';
+      }
+      updateSyncStatusPill();
+    });
+
+    document.getElementById('btnResetLocalDay').addEventListener('click', () => {
+      if (!planState || !uiState.currentDayId) return;
+      if (!confirm(`确定要重置「${uiState.currentDayId}」在手机上的未同步改动，恢复为 Excel 初始状态吗？`)) return;
+      const sKey = sessionKeyFor(uiState.currentDayId);
+      delete logsState.sessions[sKey];
+      uiState.stopwatchAccumSec = 0;
+      uiState.stopwatchRunning = false;
+      saveLogs(false);
+      saveUiState();
+      closeSettingsModal();
+      renderAll();
+      showToast('已恢复该训练日初始处方');
+    });
+
+    stopwatchIntervalId = setInterval(updateStopwatchDisplay, 1000);
+
+    // Register Service Worker for offline PWA
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

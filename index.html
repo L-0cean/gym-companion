@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>四练轮转 · 随身训练助手</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-main">
+      <div class="cycle-title">
+        <span class="cycle-badge" id="cycleBadge">第 5 轮</span>
+        <span class="session-stopwatch" id="sessionStopwatch" title="点击暂停/继续本次训练计时">⏱ 尚未开练</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btnRefreshCloud" title="从云端拉取最新计划">🔄</button>
+        <button class="sync-pill" id="btnOpenSettings">
+          <span class="dot" id="syncDot"></span>
+          <span id="syncStatusText">未配对</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="day-tabs" id="dayTabs" aria-label="训练日切换"></nav>
+  </header>
+
+  <main class="container" id="mainContainer">
+    <section class="day-banner" id="dayBanner"></section>
+    <div id="cardsContainer" class="cards-list"></div>
+    <section class="finish-panel" id="finishPanel"></section>
+  </main>
+
+  <!-- 底部常驻联动计时器悬浮坞（组间休息 + 平板跟练双模式） -->
+  <aside class="timer-dock hidden" id="timerDock" aria-live="polite">
+    <div class="timer-progress-track">
+      <div class="timer-progress-fill" id="timerProgressFill"></div>
+    </div>
+    <div class="timer-dock-inner">
+      <div class="timer-info">
+        <div class="timer-label" id="timerLabel">组间休息</div>
+        <div class="timer-digits" id="timerDigits">02:00</div>
+      </div>
+      <div class="timer-controls">
+        <button class="t-btn" id="btnTimerMinus">-15s</button>
+        <button class="t-btn" id="btnTimerPlus">+30s</button>
+        <button class="t-btn t-btn-skip" id="btnTimerSkip">跳过 ✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 云同步设置弹窗 -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>☁️ GitHub 私密云同步设置</h2>
+        <button class="close-btn" id="btnCloseSettings">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          所有训练计划与实录均保存在你个人账号下的 <strong>Private Gist（私密不公开）</strong>。用电脑生成的配对二维码扫一次即可自动填好，仅保存在本机浏览器中。
+        </p>
+        <label class="field-label" for="inputGistId">Private Gist ID</label>
+        <input class="text-input" id="inputGistId" type="text" placeholder="例如：a1b2c3d4e5f6..." autocomplete="off" />
+
+        <label class="field-label" for="inputGithubToken">GitHub Token（仅勾选 gist 权限）</label>
+        <input class="text-input" id="inputGithubToken" type="password" placeholder="ghp_... 或 github_pat_..." autocomplete="off" />
+
+        <div class="modal-btn-row">
+          <button class="primary-btn" id="btnSaveSyncConfig">保存并测试连接</button>
+          <button class="ghost-btn" id="btnResetLocalDay">重置当前页未同步修改</button>
+        </div>
+        <div class="sync-feedback" id="syncFeedback"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="./exercises_db.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

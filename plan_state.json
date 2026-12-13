@@ -1,0 +1,1491 @@
+{
+  "schemaVersion": 1,
+  "cycle": 5,
+  "generatedAt": "2026-12-13T21:05:20+08:00",
+  "recommendedDay": "3 上肢B",
+  "days": [
+    {
+      "id": "1 上肢A",
+      "shortLabel": "1 上肢A",
+      "title": "上肢 A（第1练）｜卧推主导＋背部与肩中束",
+      "warmupTips": [
+        "卧推力量＋胸托划船／高位下拉＋侧平举与手臂｜17组（不含热身）；肩中束正式3组，核心减为1组。",
+        "快走3–4分钟、动态肩部活动；卧推逐级热身，侧平举先每手1–3kg试动作。",
+        "主项偏重负荷 RIR 2–3；胸托划船/下拉稳步进阶，侧平举 RIR 约3且全程无痛（打满组×次默认升重，小哑铃孤立先打满高次数）。",
+        "拉类与肩部顺序：卧推→胸托划船→哑铃侧平举→高位下拉（穿插侧平举避开连续拉类握力疲劳）；大拇指包稳、四指如钩不死捏。"
+      ],
+      "completedInExcel": true,
+      "formalTotal": 17,
+      "exercises": [
+        {
+          "blockId": "1 上肢A__杠铃卧推__8",
+          "canonicalName": "杠铃卧推",
+          "primaryMuscle": "胸",
+          "secondaryMuscle": "三头／前三角",
+          "modeBadge": "【突破】",
+          "prescription": "45 kg × 3×5–6（上轮42.5×6×3不吃力；护杠到位）",
+          "targetRir": "2–3",
+          "restHint": "150–210秒",
+          "excelCue": "脚踩稳、全握稳定且手腕中立，缓慢下放、稳推；肩胛自然稳定，肩痛即停，注意保护。",
+          "sets": [
+            {
+              "row": 8,
+              "setType": "热身",
+              "setNum": 1,
+              "recWeightText": "20 kg",
+              "recRepsText": "8",
+              "defaultWeight": 20,
+              "defaultReps": 8,
+              "excelK": 20,
+              "excelL": 8,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 9,
+              "setType": "热身",
+              "setNum": 2,
+              "recWeightText": "25 kg",
+              "recRepsText": "5",
+              "defaultWeight": 25,
+              "defaultReps": 5,
+              "excelK": 25,
+              "excelL": 5,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 10,
+              "setType": "热身",
+              "setNum": 3,
+              "recWeightText": "30 kg",
+              "recRepsText": "3",
+              "defaultWeight": 30,
+              "defaultReps": 3,
+              "excelK": 30,
+              "excelL": 3,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 11,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】45 kg × 3×5–6（上轮42.5×6×3不吃力；护杠到位）",
+              "recRepsText": "5–6",
+              "defaultWeight": 45,
+              "defaultReps": 6,
+              "excelK": 45,
+              "excelL": 6,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 12,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "5–6",
+              "defaultWeight": 45,
+              "defaultReps": 6,
+              "excelK": 45,
+              "excelL": 6,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 13,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "同第1组",
+              "recRepsText": "5–6",
+              "defaultWeight": 45,
+              "defaultReps": 6,
+              "excelK": 45,
+              "excelL": 6,
+              "excelM": null,
+              "excelN": "突然有点找不到感觉",
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "1 上肢A__胸托划船__14",
+          "canonicalName": "胸托划船",
+          "primaryMuscle": "背／上背",
+          "secondaryMuscle": "二头／后三角",
+          "modeBadge": "【突破】",
+          "prescription": "同机 37.5 kg（或加一格）× 3×8–12（上轮35×12×3打满有余力）",
+          "targetRir": "2–3",
+          "restHint": "90–150秒",
+          "excelCue": "第1练（上肢A）固定胸托划船追踪力量。胸贴垫，躯干稳定；让肩胛自然参与，用肘向后带动而非只用手臂拽；缓慢还原，不耸肩、不甩腰。与第3练（上肢B）绳索划船分开记重。",
+          "sets": [
+            {
+              "row": 14,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】同机 37.5 kg（或加一格）× 3×8–12（上轮35×12×3打满有余力）",
+              "recRepsText": "8–12",
+              "defaultWeight": 37.5,
+              "defaultReps": 12,
+              "excelK": 40,
+              "excelL": 12,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 15,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "8–12",
+              "defaultWeight": 37.5,
+              "defaultReps": 12,
+              "excelK": 40,
+              "excelL": 12,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 16,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "同第1组",
+              "recRepsText": "8–12",
+              "defaultWeight": 37.5,
+              "defaultReps": 12,
+              "excelK": 40,
+              "excelL": 12,
+              "excelM": null,
+              "excelN": "最后几个开始觉得费力",
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "1 上肢A__哑铃侧平举__17",
+          "canonicalName": "哑铃侧平举",
+          "primaryMuscle": "三角肌中束",
+          "secondaryMuscle": "肩胛周围稳定",
+          "modeBadge": "【巩固】",
+          "prescription": "每手 6 kg × 3×12–15（先2kg轻试；打满3×15且肩颈不代偿再升档）",
+          "targetRir": "约3；全程无痛",
+          "restHint": "60–90秒",
+          "excelCue": "私教：双腿微曲，上身略前倾，胸部自然打开；手与小臂一线、腕不要翻，头不要向前探，顶端感受『向外伸』而非耸肩向上提。已前移至胸托划船后、高位下拉前。",
+          "sets": [
+            {
+              "row": 17,
+              "setType": "轻试",
+              "setNum": 1,
+              "recWeightText": "每手 2 kg",
+              "recRepsText": "8–12",
+              "defaultWeight": 2,
+              "defaultReps": 8,
+              "excelK": "2kg",
+              "excelL": 9,
+              "excelM": null,
+              "excelN": "这个动作前移吧，放到高位下拉前面",
+              "excelP": null
+            },
+            {
+              "row": 18,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【巩固】每手 6 kg × 3×12–15（先2kg轻试；打满3×15且肩颈不代偿再升档）",
+              "recRepsText": "10–15",
+              "defaultWeight": 6,
+              "defaultReps": 15,
+              "excelK": "6kg",
+              "excelL": 15,
+              "excelM": null,
+              "excelN": "比较费力",
+              "excelP": null
+            },
+            {
+              "row": 19,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–15",
+              "defaultWeight": 6,
+              "defaultReps": 15,
+              "excelK": "6kg",
+              "excelL": 15,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 20,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–15",
+              "defaultWeight": 6,
+              "defaultReps": 15,
+              "excelK": "6kg",
+              "excelL": 15,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "1 上肢A__高位下拉（中立／宽握）__21",
+          "canonicalName": "高位下拉（中立／宽握）",
+          "primaryMuscle": "背阔肌／上背",
+          "secondaryMuscle": "二头／肩胛控制",
+          "modeBadge": "【突破】",
+          "prescription": "宽握 32.5–35 kg × 3×8–12（同机30×12×3打满；已排在侧平举之后，P列记靠里/外机）",
+          "targetRir": "2–3",
+          "restHint": "90–120秒",
+          "excelCue": "主握法可按舒适度选宽握或中立握，每组请在 P 列注明握法；全程肩下沉后收、肘向身侧下拉",
+          "sets": [
+            {
+              "row": 21,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】宽握 32.5–35 kg × 3×8–12（同机30×12×3打满；已排在侧平举之后，P列记靠里/外机）",
+              "recRepsText": "8–12",
+              "defaultWeight": 32.5,
+              "defaultReps": 12,
+              "excelK": "靠里的机器35",
+              "excelL": 12,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 22,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "按当次选定握法（中立/宽握）",
+              "recRepsText": "8–12",
+              "defaultWeight": 32.5,
+              "defaultReps": 12,
+              "excelK": 35,
+              "excelL": 12,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 23,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "按当次选定握法（宽握可轻）",
+              "recRepsText": "10–15",
+              "defaultWeight": 32.5,
+              "defaultReps": 12,
+              "excelK": 35,
+              "excelL": 12,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "1 上肢A__绳索三头下压（双手绳索）__24",
+          "canonicalName": "绳索三头下压（双手绳索）",
+          "primaryMuscle": "三头",
+          "secondaryMuscle": "前臂／握持稳定",
+          "modeBadge": "【巩固】",
+          "prescription": "同机 20 kg × 2×12–15（上轮初上20×12×2；打满2×15再加一格）",
+          "targetRir": "2–3",
+          "restHint": "60–90秒",
+          "excelCue": "私教：身体轻前倾，大臂靠近躯干并相对固定；全握、手腕保持中立，向下伸肘，底部绳端可自然稍分开（不是靠手腕强扭）。绳索机拥挤可换哑铃后伸，版本分开记录。",
+          "sets": [
+            {
+              "row": 24,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【巩固】同机 20 kg × 2×12–15（上轮初上20×12×2；打满2×15再加一格）",
+              "recRepsText": "10–15",
+              "defaultWeight": 20,
+              "defaultReps": 15,
+              "excelK": 20,
+              "excelL": 15,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 25,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–15",
+              "defaultWeight": 20,
+              "defaultReps": 15,
+              "excelK": 20,
+              "excelL": 15,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "1 上肢A__普通哑铃弯举__26",
+          "canonicalName": "普通哑铃弯举",
+          "primaryMuscle": "二头",
+          "secondaryMuscle": "肱肌／肱桡肌",
+          "modeBadge": "【突破】",
+          "prescription": "每手 9–10 kg × 2×8–12（连续两轮稳满8×12×2；左手起手不甩腰）",
+          "targetRir": "2–3",
+          "restHint": "60–90秒",
+          "excelCue": "大臂贴近身体，手握哑铃可稍自然内扣，但手腕保持中立、不折腕翻腕；不借躯干甩动（左手起手控制节奏）。",
+          "sets": [
+            {
+              "row": 26,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】每手 9–10 kg × 2×8–12（连续两轮稳满8×12×2；左手起手不甩腰）",
+              "recRepsText": "10–12",
+              "defaultWeight": 9,
+              "defaultReps": 12,
+              "excelK": "10kg",
+              "excelL": 8,
+              "excelM": null,
+              "excelN": "感觉很费力，每一个都得蓄力，也可能是前面动作用力太多？",
+              "excelP": null
+            },
+            {
+              "row": 27,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–12",
+              "defaultWeight": 9,
+              "defaultReps": 12,
+              "excelK": 10,
+              "excelL": 8,
+              "excelM": null,
+              "excelN": "不过这几次我都是双手一起做的，可能也是原因？单手轮流和双手一起，哪个好？",
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "1 上肢A__Pallof Press__28",
+          "canonicalName": "Pallof Press",
+          "primaryMuscle": "抗旋转核心",
+          "secondaryMuscle": "腹斜／躯干稳定",
+          "modeBadge": "",
+          "prescription": "黄弹力带或低阻力",
+          "targetRir": "姿势优先",
+          "restHint": "45–60秒",
+          "excelCue": "骨盆正对前方、肋骨稳定，双臂向前推时抵抗转体；繁忙、已接近90分钟可跳过，不补组。",
+          "sets": [
+            {
+              "row": 28,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "黄弹力带或低阻力",
+              "recRepsText": "10/侧",
+              "defaultWeight": "黄弹力带",
+              "defaultReps": 10,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2 下肢A",
+      "shortLabel": "2 下肢A",
+      "title": "下肢 A（第2练）｜深蹲主导",
+      "warmupTips": [
+        "股四头肌／臀＋单腿稳定；14个基础工作组（含核心）。深蹲与原地分腿蹲保持 RIR 2–3，标准打满即进阶。",
+        "自行车或快走4–5分钟＋踝前移/徒手深蹲；杠铃深蹲逐级热身 20×8→30×5→40×3（kg，随工作重量可微调）。",
+        "训练前自检：胸廓与骨盆自然叠放、腹部稳住；按当前动作调整肩胛和肘部轨迹，不要把「挺胸」做成挺腰，也别持续锁死肩胛。先轻试、学动作，再增加重量。",
+        "负荷原则：主项稍重、RIR 2–3；辅助中等重量、次数稍多、RIR 2–3；不追求强制力竭，动作质量和关节舒适优先。"
+      ],
+      "completedInExcel": true,
+      "formalTotal": 14,
+      "exercises": [
+        {
+          "blockId": "2 下肢A__杠铃深蹲__8",
+          "canonicalName": "杠铃深蹲",
+          "primaryMuscle": "股四头肌／臀",
+          "secondaryMuscle": "核心／躯干稳定",
+          "modeBadge": "【突破】",
+          "prescription": "57.5 kg × 3×5–6（上轮55×6×3打满有余力；调好护杠）",
+          "targetRir": "2–3",
+          "restHint": "150–240秒",
+          "excelCue": "脚掌踩稳、蓄气稳腹压，下蹲到可控且深度一致的位置（大腿接近平行即可）；胸廓与骨盆协调，不挺腰借力，调好护杠。",
+          "sets": [
+            {
+              "row": 8,
+              "setType": "热身",
+              "setNum": 1,
+              "recWeightText": "20 kg",
+              "recRepsText": "8",
+              "defaultWeight": 20,
+              "defaultReps": 8,
+              "excelK": 20,
+              "excelL": 8,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 9,
+              "setType": "热身",
+              "setNum": 2,
+              "recWeightText": "30 kg",
+              "recRepsText": "5",
+              "defaultWeight": 30,
+              "defaultReps": 5,
+              "excelK": 30,
+              "excelL": 5,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 10,
+              "setType": "热身",
+              "setNum": 3,
+              "recWeightText": "40 kg",
+              "recRepsText": "3",
+              "defaultWeight": 40,
+              "defaultReps": 3,
+              "excelK": 40,
+              "excelL": 3,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 11,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】57.5 kg × 3×5–6（上轮55×6×3打满有余力；调好护杠）",
+              "recRepsText": "5–6",
+              "defaultWeight": 57.5,
+              "defaultReps": 6,
+              "excelK": 57.5,
+              "excelL": 6,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 12,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第一组",
+              "recRepsText": "5–6",
+              "defaultWeight": 57.5,
+              "defaultReps": 6,
+              "excelK": 57.5,
+              "excelL": 6,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 13,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "同第一组",
+              "recRepsText": "5–6",
+              "defaultWeight": 57.5,
+              "defaultReps": 6,
+              "excelK": 57.5,
+              "excelL": 7,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "2 下肢A__原地分腿蹲（私教版）__14",
+          "canonicalName": "原地分腿蹲（私教版）",
+          "primaryMuscle": "股四头肌／臀",
+          "secondaryMuscle": "单腿稳定／内收肌",
+          "modeBadge": "【突破/试重】",
+          "prescription": "每手 11–12 kg × 2×8–10/腿（上轮10kg打满12/10；先做弱侧，不稳退回10kg）",
+          "targetRir": "2–3",
+          "restHint": "120–180秒",
+          "excelCue": "前后固定站位，后脚跟离地、以前脚掌支撑；下降时整体垂直向下、避免前冲；前脚全脚掌踩稳发力起身，不借力晃动（先做弱侧，保留 RIR 2–3）。",
+          "sets": [
+            {
+              "row": 14,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破/试重】每手 11–12 kg × 2×8–10/腿（上轮10kg打满12/10；先做弱侧，不稳退回10kg）",
+              "recRepsText": "8–10/腿",
+              "defaultWeight": 11,
+              "defaultReps": 10,
+              "excelK": 12,
+              "excelL": 10,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 15,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同上；按RIR调整",
+              "recRepsText": "8–10/腿",
+              "defaultWeight": 11,
+              "defaultReps": 10,
+              "excelK": 12,
+              "excelL": 10,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "2 下肢A__俯卧腿弯举__16",
+          "canonicalName": "俯卧腿弯举",
+          "primaryMuscle": "腘绳肌",
+          "secondaryMuscle": "腓肠肌少量参与",
+          "modeBadge": "【突破】",
+          "prescription": "同机 35 kg（或加一格）× 2×10–12（上轮32.5×12×2打满；P列标明俯卧/坐姿机型）",
+          "targetRir": "2–3",
+          "restHint": "90–120秒",
+          "excelCue": "感受大腿后侧屈膝控制，臀部贴垫不抬起、缓慢放回；若俯卧机故障改坐姿腿弯举，P列标明机型（同上半轮打满后，下肢B可直接继续突破）。",
+          "sets": [
+            {
+              "row": 16,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】同机 35 kg（或加一格）× 2×10–12（上轮32.5×12×2打满；P列标明俯卧/坐姿机型）",
+              "recRepsText": "10–12",
+              "defaultWeight": 35,
+              "defaultReps": 12,
+              "excelK": 37.5,
+              "excelL": 12,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 17,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第一组",
+              "recRepsText": "10–12",
+              "defaultWeight": 35,
+              "defaultReps": 12,
+              "excelK": 37.5,
+              "excelL": 12,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "2 下肢A__史密斯机单腿提踵（垫高）／替代提踵__18",
+          "canonicalName": "史密斯机单腿提踵（垫高）／替代提踵",
+          "primaryMuscle": "小腿",
+          "secondaryMuscle": "足踝稳定",
+          "modeBadge": "【突破】",
+          "prescription": "史密斯单腿（垫高）空杆+10kg(总30kg) × 2×12–15/腿（双脚日均稳满27.5×15×2）",
+          "targetRir": "2–3",
+          "restHint": "60–90秒",
+          "excelCue": "固定使用史密斯机单腿提踵（脚底垫高增幅度）；按「空杆+实际加片」同机追踪。上2秒→停1秒→下2–3秒充分控制，禁止弹震借力。",
+          "sets": [
+            {
+              "row": 18,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】史密斯单腿（垫高）空杆+10kg(总30kg) × 2×12–15/腿（双脚日均稳满27.5×15×2）",
+              "recRepsText": "10–15/腿",
+              "defaultWeight": 30,
+              "defaultReps": 15,
+              "excelK": 30,
+              "excelL": 15,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 19,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–15/腿",
+              "defaultWeight": 30,
+              "defaultReps": 15,
+              "excelK": 30,
+              "excelL": 15,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "2 下肢A__下斜板卷腹__20",
+          "canonicalName": "下斜板卷腹",
+          "primaryMuscle": "腹直肌",
+          "secondaryMuscle": "核心屈曲控制",
+          "modeBadge": "【突破】",
+          "prescription": "调陡一格坡度（或胸前抱2.5–5kg片）× 3×10–15（上轮4格稳满15次）",
+          "targetRir": "2–3",
+          "restHint": "60–90秒",
+          "excelCue": "下背贴板、胸廓向骨盆卷起（只卷上背约30°–45°，不坐直贴大腿）；慢放至肩胛骨快触板即停，不要完全躺平泄力；颈腰舒适。",
+          "sets": [
+            {
+              "row": 20,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】调陡一格坡度（或胸前抱2.5–5kg片）× 3×10–15（上轮4格稳满15次）",
+              "recRepsText": "10–15",
+              "defaultWeight": "5格",
+              "defaultReps": 15,
+              "excelK": "5格",
+              "excelL": 15,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 21,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–15",
+              "defaultWeight": "5格",
+              "defaultReps": 15,
+              "excelK": "5格",
+              "excelL": 15,
+              "excelM": null,
+              "excelN": "我做这个是类似于卷腹（上背起，但是下背尽可能贴住），但我看很多人起的幅度很大，上半身完全起来了，腹部几乎要贴住大腿了，这个我应该怎么做？",
+              "excelP": null
+            },
+            {
+              "row": 22,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–15",
+              "defaultWeight": "5格",
+              "defaultReps": 15,
+              "excelK": "5格",
+              "excelL": null,
+              "excelM": null,
+              "excelN": "补记：第3组已完成，忘记记录具体次数",
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "2 下肢A__平板支撑__23",
+          "canonicalName": "平板支撑",
+          "primaryMuscle": "核心抗伸展",
+          "secondaryMuscle": "肩带／臀稳定",
+          "modeBadge": "",
+          "prescription": "自重",
+          "targetRir": "姿势优先",
+          "restHint": "45–90秒",
+          "excelCue": "骨盆微后倾（夹臀微卷尾骨、臀微高于纯直线2–3cm，不塌腰不撅高），肋骨下压稳核心；腰或肩不适即停。",
+          "sets": [
+            {
+              "row": 23,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "自重",
+              "recRepsText": "40–60秒",
+              "defaultWeight": null,
+              "defaultReps": 40,
+              "excelK": null,
+              "excelL": 40,
+              "excelM": null,
+              "excelN": "最后几秒感觉压力很大",
+              "excelP": null
+            },
+            {
+              "row": 24,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "自重",
+              "recRepsText": "40–60秒",
+              "defaultWeight": null,
+              "defaultReps": 40,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": "这里有个疑问，之前探讨过，我一开始喜欢尽可能保持后背一条直线 但是私教建议我，稍微顶一点屁股，类似于旋转了盆骨和腹部的感觉，这样做感觉腹部压力明显更大，会更有效果么？",
+              "excelP": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3 上肢B",
+      "shortLabel": "3 上肢B",
+      "title": "上肢 B（第3练）｜肩推＋绳索划船主导",
+      "warmupTips": [
+        "重点：器械肩推、绳索水平划船、肩后束与垂直拉｜16个基础工作组，俯卧撑可选2组。",
+        "热身：快走3–4分钟＋肩部轻活动／极轻哑铃旋转，器械肩推由空载或轻档逐级试重；无痛才做正式组。",
+        "本日肩与背优先：器械肩推 RIR 3–4、绳索划船 RIR 2–3，反向飞鸟与垂直拉均保持无痛可控，不追求强制力竭。",
+        "本练以固定器械肩推、绳索水平划船、器械推胸与垂直拉为主；若器械占用可用哑铃替代，不同动作/机台版本分开记重。"
+      ],
+      "completedInExcel": false,
+      "formalTotal": 16,
+      "exercises": [
+        {
+          "blockId": "3 上肢B__器械肩推（私教版）__8",
+          "canonicalName": "器械肩推（私教版）",
+          "primaryMuscle": "三角肌前／中束",
+          "secondaryMuscle": "三头／肩胛上旋",
+          "modeBadge": "【巩固】",
+          "prescription": "20 kg × 3×10–12（先5/10kg轻试；上轮初升20×12/12/10，打满3×12再加一格）",
+          "targetRir": "3–4／无痛",
+          "restHint": "90–150秒",
+          "excelCue": "全握稳定、手腕与前臂中立；前臂尽量竖直、肘沿自然轨迹向上推，避免肘过度外展或挺腰代偿。肩胛自然上旋，先用 5/10 kg 轻试无痛再上正式组。",
+          "sets": [
+            {
+              "row": 8,
+              "setType": "轻试",
+              "setNum": 1,
+              "recWeightText": "空手→轻档逐步试",
+              "recRepsText": "6–8",
+              "defaultWeight": 5,
+              "defaultReps": 6,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 9,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【巩固】20 kg × 3×10–12（先5/10kg轻试；上轮初升20×12/12/10，打满3×12再加一格）",
+              "recRepsText": "8–12",
+              "defaultWeight": 20,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 10,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "8–12",
+              "defaultWeight": 20,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 11,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "同第1组",
+              "recRepsText": "8–12",
+              "defaultWeight": 20,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "3 上肢B__绳索水平划船（私教版）__12",
+          "canonicalName": "绳索水平划船（私教版）",
+          "primaryMuscle": "上背／背阔肌",
+          "secondaryMuscle": "二头／后三角",
+          "modeBadge": "【突破】",
+          "prescription": "同机 37.5–40 kg（加一格）× 3×8–12（上轮35×12×3打满；严守上半身不动，P列记机台）",
+          "targetRir": "2–3",
+          "restHint": "90–150秒",
+          "excelCue": "窄距V把拉向小腹：保持挺胸抬头、上半身稳定不晃动，先由肩胛后缩启动、大臂贴身用肘向后带；末端夹紧背部，缓慢还原让肩胛自然前伸。与上肢A胸托划船分开记重，P列注明机台。",
+          "sets": [
+            {
+              "row": 12,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】同机 37.5–40 kg（加一格）× 3×8–12（上轮35×12×3打满；严守上半身不动，P列记机台）",
+              "recRepsText": "8–12",
+              "defaultWeight": 37.5,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 13,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "8–12",
+              "defaultWeight": 37.5,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 14,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "同第1组",
+              "recRepsText": "8–12",
+              "defaultWeight": 37.5,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "3 上肢B__器械推胸（私教版）__15",
+          "canonicalName": "器械推胸（私教版）",
+          "primaryMuscle": "胸大肌",
+          "secondaryMuscle": "三头／前三角",
+          "modeBadge": "【突破】",
+          "prescription": "同机 42.5–45 kg（加一格）× 2×8–12（先15×10热身；握把卡最后一格，上轮40×12×2打满）",
+          "targetRir": "2–3",
+          "restHint": "90–120秒",
+          "excelCue": "挺胸、肩向后收稳（不耸肩、不挺腰），发力想『用手肘向前推』且肘保持相对水平、不向下垂；全握稳腕。固定同一机型并把握把卡到最后合适格位（P列可记机型/刻度）。",
+          "sets": [
+            {
+              "row": 15,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】同机 42.5–45 kg（加一格）× 2×8–12（先15×10热身；握把卡最后一格，上轮40×12×2打满）",
+              "recRepsText": "8–12",
+              "defaultWeight": 42.5,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 16,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "8–12",
+              "defaultWeight": 42.5,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "3 上肢B__高位下拉／辅助引体（二选一）__17",
+          "canonicalName": "高位下拉／辅助引体（二选一）",
+          "primaryMuscle": "背阔肌／上背",
+          "secondaryMuscle": "二头／肩胛控制",
+          "modeBadge": "【突破/可选】",
+          "prescription": "靠里机宽握 37.5–40 kg（或试40kg辅助引体3×5–8；若吃力可留35kg蓄力做稳）",
+          "targetRir": "2–3（宽握3–4）",
+          "restHint": "90–120秒",
+          "excelCue": "选高位下拉3组或辅助引体3组（不叠加）。下拉先稳胸与肩，手如钩不死抓，肩胛参与下转、手肘垂直向下拉；选辅助引体则控制身体不晃，P列标明机器/握法或助力重量，与上肢A区分追踪。",
+          "sets": [
+            {
+              "row": 17,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破/可选】靠里机宽握 37.5–40 kg（或试40kg辅助引体3×5–8；若吃力可留35kg蓄力做稳）",
+              "recRepsText": "下拉8–12／辅助5–8",
+              "defaultWeight": 37.5,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 18,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "按本次选定版本",
+              "recRepsText": "下拉8–12／辅助5–8",
+              "defaultWeight": 37.5,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 19,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "按本次选定版本",
+              "recRepsText": "下拉8–12／辅助5–8",
+              "defaultWeight": 37.5,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "3 上肢B__哑铃反向飞鸟__20",
+          "canonicalName": "哑铃反向飞鸟",
+          "primaryMuscle": "三角肌后束",
+          "secondaryMuscle": "菱形肌／上背",
+          "modeBadge": "【巩固】",
+          "prescription": "每手 6 kg × 3×12–15（先2kg轻试；打满3×15且不耸肩借力再升档）",
+          "targetRir": "约3／无痛",
+          "restHint": "60–90秒",
+          "excelCue": "头颈自然勿前探；微屈肘、用三角肌后束带动上臂向两侧斜后展开，控制回落，不靠猛夹肩胛或耸肩借力；轻试无痛再上正式组。",
+          "sets": [
+            {
+              "row": 20,
+              "setType": "轻试",
+              "setNum": 1,
+              "recWeightText": "每手1–2kg",
+              "recRepsText": "6–8",
+              "defaultWeight": 2,
+              "defaultReps": 6,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 21,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【巩固】每手 6 kg × 3×12–15（先2kg轻试；打满3×15且不耸肩借力再升档）",
+              "recRepsText": "10–15",
+              "defaultWeight": 6,
+              "defaultReps": 15,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 22,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–15",
+              "defaultWeight": 6,
+              "defaultReps": 15,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 23,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–15",
+              "defaultWeight": 6,
+              "defaultReps": 15,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "3 上肢B__哑铃锤式弯举__24",
+          "canonicalName": "哑铃锤式弯举",
+          "primaryMuscle": "肱肌／肱二头肌",
+          "secondaryMuscle": "肱桡肌",
+          "modeBadge": "【巩固】",
+          "prescription": "每手 10 kg × 1×10–12（上轮双手做左手仅8次勉强；左手起手打满12次再加）",
+          "targetRir": "2–3",
+          "restHint": "60–90秒",
+          "excelCue": "掌心相对、手腕稳定、肘贴近身体，不靠甩动；本轮此动作只做1组用于补充二头，不追求力竭。",
+          "sets": [
+            {
+              "row": 24,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【巩固】每手 10 kg × 1×10–12（上轮双手做左手仅8次勉强；左手起手打满12次再加）",
+              "recRepsText": "8–12",
+              "defaultWeight": 10,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "3 上肢B__死虫式（手臂身侧）__25",
+          "canonicalName": "死虫式（手臂身侧）",
+          "primaryMuscle": "核心抗伸展",
+          "secondaryMuscle": "腹斜／髋屈控制",
+          "modeBadge": "",
+          "prescription": "自重",
+          "targetRir": "动作控制优先",
+          "restHint": "45–60秒",
+          "excelCue": "骨盆和腰背稳定，缓慢伸腿，不抬腰；本练只做1组，时间紧可跳过。替代可选：四点支撑抬膝静态（Bear Plank 20–30秒）或标准平板支撑（30–45秒），均抗伸展不压肩，P列注明即可。",
+          "sets": [
+            {
+              "row": 25,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "自重",
+              "recRepsText": "8–10/侧",
+              "defaultWeight": "自重",
+              "defaultReps": 10,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "3 上肢B__俯卧撑（可选）__26",
+          "canonicalName": "俯卧撑（可选）",
+          "primaryMuscle": "胸",
+          "secondaryMuscle": "三头／肩／核心",
+          "modeBadge": "【可选】",
+          "prescription": "自重",
+          "targetRir": "≥3／无痛",
+          "restHint": "60–90秒",
+          "excelCue": "已做器械推胸，俯卧撑只是有精力且无肩痛时的可选动作，最多2组，不计61个基础工作组。",
+          "sets": [
+            {
+              "row": 26,
+              "setType": "可选",
+              "setNum": 1,
+              "recWeightText": "自重",
+              "recRepsText": "6–10",
+              "defaultWeight": "自重",
+              "defaultReps": 10,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 27,
+              "setType": "可选",
+              "setNum": 2,
+              "recWeightText": "自重",
+              "recRepsText": "6–10",
+              "defaultWeight": "自重",
+              "defaultReps": 10,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "4 下肢B",
+      "shortLabel": "4 下肢B",
+      "title": "下肢 B（第4练）｜RDL主导",
+      "warmupTips": [
+        "腘绳肌／臀＋股四头补充；14个基础工作组（含核心），约55–80分钟；不安排山羊挺身。",
+        "快走/单车3–5分钟＋徒手髋铰链10次＋摆腿；RDL逐级热身20×8→30×5→40×3（kg），上背疲劳就多做轻组。",
+        "训练前自检：胸廓与骨盆自然叠放、腹部稳住；按当前动作调整肩胛和肘部轨迹，不要把「挺胸」做成挺腰，也别持续锁死肩胛。先轻试、学动作，再增加重量。",
+        "负荷原则：主项稍重、RIR 2–3；辅助中等重量、次数稍多、RIR 2–3；不追求强制力竭，动作质量和关节舒适优先。"
+      ],
+      "completedInExcel": false,
+      "formalTotal": 14,
+      "exercises": [
+        {
+          "blockId": "4 下肢B__杠铃罗马尼亚硬拉__8",
+          "canonicalName": "杠铃罗马尼亚硬拉",
+          "primaryMuscle": "腘绳肌／臀",
+          "secondaryMuscle": "竖脊肌／核心",
+          "modeBadge": "【突破/试握】",
+          "prescription": "57.5 kg × 3×6–8（上轮55×6/9/9腿还有余力；戴手套稳握，抓不住退回55kg）",
+          "targetRir": "2–3",
+          "restHint": "150–240秒",
+          "excelCue": "臀部向后移动带动杠铃下放，而不是弯腰往下；杠尽量贴近腿，膝微屈、小腿相对稳定。向上髋伸至站直即可，不向前顶腰。",
+          "sets": [
+            {
+              "row": 8,
+              "setType": "热身",
+              "setNum": 1,
+              "recWeightText": "20 kg",
+              "recRepsText": "8",
+              "defaultWeight": 20,
+              "defaultReps": 8,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 9,
+              "setType": "热身",
+              "setNum": 2,
+              "recWeightText": "30 kg",
+              "recRepsText": "5",
+              "defaultWeight": 30,
+              "defaultReps": 5,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 10,
+              "setType": "热身",
+              "setNum": 3,
+              "recWeightText": "40 kg",
+              "recRepsText": "3",
+              "defaultWeight": 40,
+              "defaultReps": 3,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 11,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破/试握】57.5 kg × 3×6–8（上轮55×6/9/9腿还有余力；戴手套稳握，抓不住退回55kg）",
+              "recRepsText": "6–8",
+              "defaultWeight": 57.5,
+              "defaultReps": 8,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 12,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第一组",
+              "recRepsText": "6–8",
+              "defaultWeight": 57.5,
+              "defaultReps": 8,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 13,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "同第一组",
+              "recRepsText": "6–8",
+              "defaultWeight": 57.5,
+              "defaultReps": 8,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "4 下肢B__股四头辅助（三选一）__14",
+          "canonicalName": "股四头辅助（三选一）",
+          "primaryMuscle": "股四头肌",
+          "secondaryMuscle": "腿举／哈克时臀也参与",
+          "modeBadge": "【突破】",
+          "prescription": "哈克 75–80 kg × 2×8–10（上轮70×10×2打满；控制深度不弹底）",
+          "targetRir": "2–3",
+          "restHint": "90–150秒",
+          "excelCue": "当前优先使用哈克深蹲（仅做2组；若排队/占用可改腿举或腿屈伸，机型与重量分开记在P列）。哈克脚掌踩稳、控制深度不弹底。",
+          "sets": [
+            {
+              "row": 14,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】哈克 75–80 kg × 2×8–10（上轮70×10×2打满；控制深度不弹底）",
+              "recRepsText": "腿屈伸10–15／蹲类8–10",
+              "defaultWeight": 75,
+              "defaultReps": 10,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 15,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组（按器械重新试）",
+              "recRepsText": "腿屈伸10–15／蹲类8–10",
+              "defaultWeight": 75,
+              "defaultReps": 10,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "4 下肢B__俯卧腿弯举__16",
+          "canonicalName": "俯卧腿弯举",
+          "primaryMuscle": "腘绳肌",
+          "secondaryMuscle": "腓肠肌少量参与",
+          "modeBadge": "【突破】",
+          "prescription": "同机 40 kg（或加一格）× 2×10–12（本轮下肢A已稳满37.5×12×2；RDL后次数略回落至10–11属正常，臀不离垫）",
+          "targetRir": "2–3",
+          "restHint": "90–120秒",
+          "excelCue": "大腿后侧屈膝控制，臀不离垫；因排在3组RDL之后，若刚升重后次数略落于10–11次属正常表现，不必强行借力。",
+          "sets": [
+            {
+              "row": 16,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】同机 40 kg（或加一格）× 2×10–12（本轮下肢A已稳满37.5×12×2；RDL后次数略回落至10–11属正常，臀不离垫）",
+              "recRepsText": "10–12",
+              "defaultWeight": 40,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 17,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–12",
+              "defaultWeight": 40,
+              "defaultReps": 12,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "4 下肢B__史密斯机单腿提踵（垫高）／替代提踵__18",
+          "canonicalName": "史密斯机单腿提踵（垫高）／替代提踵",
+          "primaryMuscle": "小腿",
+          "secondaryMuscle": "足踝稳定",
+          "modeBadge": "【突破】",
+          "prescription": "史密斯单腿（垫高）空杆+12.5kg(总32.5kg) × 2×12–15/腿（本轮下肢A已稳满30×15×2；控制离心不弹底）",
+          "targetRir": "2–3",
+          "restHint": "60–90秒",
+          "excelCue": "固定使用史密斯机单腿提踵（脚底垫高增幅度）；按「空杆+实际加片」同机追踪。上2秒→停1秒→下2–3秒充分控制，禁止弹震借力。",
+          "sets": [
+            {
+              "row": 18,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】史密斯单腿（垫高）空杆+12.5kg(总32.5kg) × 2×12–15/腿（本轮下肢A已稳满30×15×2；控制离心不弹底）",
+              "recRepsText": "10–15/腿",
+              "defaultWeight": 32.5,
+              "defaultReps": 15,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 19,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–15/腿",
+              "defaultWeight": 32.5,
+              "defaultReps": 15,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "4 下肢B__前臂支撑罗马椅举膝__20",
+          "canonicalName": "前臂支撑罗马椅举膝",
+          "primaryMuscle": "腹直肌／髋屈肌",
+          "secondaryMuscle": "骨盆控制",
+          "modeBadge": "【巩固/微进】",
+          "prescription": "自重慢放 3×12–15（连续打满15次可进一步放慢离心或脚夹轻片）",
+          "targetRir": "2–3／质量优先",
+          "restHint": "60–90秒",
+          "excelCue": "肘/前臂支撑舒适后再做；慢放2–3秒控制10–12次；若RDL后手部/前臂太累或肩不适，直接改仰卧反向卷腹。",
+          "sets": [
+            {
+              "row": 20,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【巩固/微进】自重慢放 3×12–15（连续打满15次可进一步放慢离心或脚夹轻片）",
+              "recRepsText": "8–12",
+              "defaultWeight": "自重",
+              "defaultReps": 15,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 21,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "自重",
+              "recRepsText": "8–12",
+              "defaultWeight": "自重",
+              "defaultReps": 15,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 22,
+              "setType": "正式",
+              "setNum": 3,
+              "recWeightText": "自重",
+              "recRepsText": "8–12",
+              "defaultWeight": "自重",
+              "defaultReps": 15,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        },
+        {
+          "blockId": "4 下肢B__侧平板支撑__23",
+          "canonicalName": "侧平板支撑",
+          "primaryMuscle": "核心抗侧屈",
+          "secondaryMuscle": "腹斜肌／臀中肌",
+          "modeBadge": "【巩固】",
+          "prescription": "自重 45秒/侧 × 2（上轮40s×2顺利完成）",
+          "targetRir": "姿势优先",
+          "restHint": "45–90秒",
+          "excelCue": "侧腹发力，肘在肩正下方、头躯干骨盆成线；若右侧支撑有拉扯不适，先改屈膝缩短力臂或换仰卧侧向触踝，无痛优先。",
+          "sets": [
+            {
+              "row": 23,
+              "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【巩固】自重 45秒/侧 × 2（上轮40s×2顺利完成）",
+              "recRepsText": "20–40秒/侧",
+              "defaultWeight": null,
+              "defaultReps": 45,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 24,
+              "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "自重",
+              "recRepsText": "20–40秒/侧",
+              "defaultWeight": null,
+              "defaultReps": 45,
+              "excelK": null,
+              "excelL": null,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cardioTemplate": {
+    "sheetName": "穿插 爬坡有氧",
+    "title": "穿插 · 爬坡有氧（非腿日灵活穿插）",
+    "tips": [
+      "热身 5 分钟：速度 4.0→4.8 km/h，坡度 0→2%（RPE 2–3）",
+      "正式爬坡 25–30 分钟：速度 4.8–5.5 km/h，坡度 5–8%（RPE 4–6）",
+      "冷身 5 分钟：减速至 3.5–4.5 km/h，坡度降至 0–1%（勿用 5% 冷身）",
+      "熟悉拉伸 5–10 分钟：舒适牵拉即可，冬季太冷或忙可跳过有氧"
+    ],
+    "slots": [
+      {
+        "slotId": "cardio_1",
+        "label": "穿插有氧 1（上A/下A后）",
+        "mainRow": 6
+      },
+      {
+        "slotId": "cardio_2",
+        "label": "穿插有氧 2（下肢B前从轻）",
+        "mainRow": 10
+      }
+    ]
+  }
+}
