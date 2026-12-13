@@ -13,6 +13,7 @@
   let uiState = {
     currentDayId: null,
     expandedCards: {},
+    justFinishedBlockId: null,
     openGuides: {},
     openSwaps: {},
     openNotes: {},
@@ -31,6 +32,7 @@
     endTimeMs: 0,
     onCompleteHold: null // callback when isometric hold finishes
   };
+  let skippedTimerBackup = null;
   let timerIntervalId = null;
   let stopwatchIntervalId = null;
   let wakeLockSentinel = null;
@@ -72,6 +74,38 @@
     el.classList.remove('hidden');
     clearTimeout(showToast._tid);
     showToast._tid = setTimeout(() => el.classList.add('hidden'), durationMs);
+  }
+
+  function showToastWithAction(msg, btnLabel, onAction, durationMs = 4500) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.innerHTML = `<span>${esc(msg)}</span><button class="toast-undo-btn" id="toastActionBtn">${esc(btnLabel)}</button>`;
+    el.classList.remove('hidden');
+    const btn = document.getElementById('toastActionBtn');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        clearTimeout(showToast._tid);
+        el.classList.add('hidden');
+        if (typeof onAction === 'function') onAction();
+      });
+    }
+    clearTimeout(showToast._tid);
+    showToast._tid = setTimeout(() => el.classList.add('hidden'), durationMs);
+  }
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: ctrl.signal });
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('网络超时(8s)');
+      }
+      throw err;
+    } finally {
+      clearTimeout(tid);
+    }
   }
 
   function getExInfo(exName) {
@@ -352,10 +386,12 @@
         sess.blocks[block.blockId] = {
           activeExerciseId: block.canonicalName,
           versionTag: '',
+          rir: '',
           note: ''
         };
       }
       const bState = sess.blocks[block.blockId];
+      if (bState.rir === undefined) bState.rir = '';
       const existingNotes = [];
 
       block.sets.forEach((s) => {
@@ -377,11 +413,22 @@
             p: s.excelP || null
           };
         }
+        if (s.excelM && !bState.rir) {
+          bState.rir = String(s.excelM);
+        }
         if (s.excelN && !existingNotes.includes(s.excelN)) {
           existingNotes.push(s.excelN);
         }
         if (s.excelP && !bState.versionTag) {
-          bState.versionTag = String(s.excelP);
+          const pStr = String(s.excelP);
+          const mSub = pStr.match(/(?:\[替:([^\]]+)\]|替[：:]\s*([^|，,\s]+))/);
+          if (mSub) {
+            const parsedSub = (mSub[1] || mSub[2]).trim();
+            if (window.EXERCISES_DB && window.EXERCISES_DB[parsedSub]) {
+              bState.activeExerciseId = parsedSub;
+            }
+          }
+          bState.versionTag = pStr;
         }
       });
 
@@ -438,30 +485,48 @@
     return Number.isFinite(num) ? num : rawVal;
   }
 
-  // Sync block-level note & versionTag into per-row records for clean Excel writeback
+  // Sync block-level note, RIR & standardized [替:XXX] versionTag into per-row records for clean Excel writeback
+  function buildStandardizedPValue(block, bState) {
+    const activeId = bState.activeExerciseId || block.canonicalName;
+    const isSwapped = activeId !== block.canonicalName;
+    const rawTag = (bState.versionTag || '').trim();
+    if (!isSwapped) {
+      return rawTag || null;
+    }
+    const subPrefix = `[替:${activeId}]`;
+    if (!rawTag || rawTag === subPrefix || rawTag.startsWith('替：') || rawTag.startsWith('[替:')) {
+      return subPrefix;
+    }
+    return `${subPrefix} | ${rawTag}`;
+  }
+
   function syncBlockMetaToRows(dayObj, block, sess) {
     const bState = sess.blocks[block.blockId];
+    bState.slotExerciseId = block.canonicalName;
     const formalSets = block.sets.filter((s) => s.setType !== '热身' && s.setType !== '轻试');
     const targetSets = formalSets.length > 0 ? formalSets : block.sets;
+    const pValue = buildStandardizedPValue(block, bState);
 
-    // P-column version tag goes to completed formal sets (or first formal set)
+    // P-column version tag goes to completed formal sets (or all formal sets)
     targetSets.forEach((s) => {
       const r = sess.rows[String(s.row)];
       if (r) {
-        r.p = bState.versionTag ? bState.versionTag : null;
+        r.p = pValue;
       }
     });
 
-    // N-column note goes to the last completed formal set (or last formal set) to avoid 3x duplication
+    // N-column note & M-column RIR go to the last completed formal set (or last formal set) to avoid 3x duplication
     const doneFormal = targetSets.filter((s) => sess.rows[String(s.row)] && sess.rows[String(s.row)].done);
-    const noteHolder = doneFormal.length > 0 ? doneFormal[doneFormal.length - 1] : targetSets[targetSets.length - 1];
+    const holder = doneFormal.length > 0 ? doneFormal[doneFormal.length - 1] : targetSets[targetSets.length - 1];
     targetSets.forEach((s) => {
       const r = sess.rows[String(s.row)];
       if (!r) return;
-      if (noteHolder && s.row === noteHolder.row) {
+      if (holder && s.row === holder.row) {
         r.n = bState.note ? bState.note.trim() : null;
-      } else if (r.n === bState.note) {
-        r.n = null;
+        r.m = bState.rir ? bState.rir : null;
+      } else {
+        if (r.n === bState.note) r.n = null;
+        r.m = null;
       }
     });
   }
@@ -500,19 +565,60 @@
     return total;
   }
 
+  function estimateRemainingSecForCurrentDay() {
+    if (!planState || !uiState.currentDayId || uiState.currentDayId === 'cardio') return 0;
+    const dayObj = planState.days.find((d) => d.id === uiState.currentDayId);
+    if (!dayObj || dayObj.completedInExcel) return 0;
+    const sess = logsState.sessions[sessionKeyFor(dayObj.id)];
+    let rem = 0;
+    dayObj.exercises.forEach((b) => {
+      const activeId = (sess && sess.blocks && sess.blocks[b.blockId] && sess.blocks[b.blockId].activeExerciseId) || b.canonicalName;
+      const info = getExInfo(activeId);
+      b.sets.forEach((s) => {
+        if (s.setType === '可选') return; // optional sets excluded from core budget
+        const isDone = sess && sess.rows && sess.rows[String(s.row)] && sess.rows[String(s.row)].done;
+        if (!isDone) {
+          const isWarm = s.setType === '热身' || s.setType === '轻试';
+          const restS = isWarm ? (info.restWarmupSec || 55) : (info.restWorkSec || 110);
+          const execS = isWarm ? 25 : 40;
+          rem += execS + restS;
+        }
+      });
+    });
+    // Account for currently running rest timer rather than double-counting full rest of finished set
+    return Math.max(0, rem - 90);
+  }
+
   function updateStopwatchDisplay() {
     const el = document.getElementById('sessionStopwatch');
     if (!el) return;
     const sec = getTotalStopwatchSec();
+    const remSec = estimateRemainingSecForCurrentDay();
+    el.classList.remove('pace-warn');
+
     if (sec === 0 && !uiState.stopwatchRunning) {
-      el.textContent = '⏱ 点完成自动计时';
+      if (remSec > 0) {
+        el.textContent = `⏱ 预计 ~${Math.round(remSec / 60)}m`;
+      } else {
+        el.textContent = '⏱ 点✓自动计时';
+      }
       el.classList.remove('running');
       return;
     }
-    const min = Math.floor(sec / 60);
-    const rem = sec % 60;
-    el.textContent = `${uiState.stopwatchRunning ? '⏱' : '⏸'} 已练 ${min}:${String(rem).padStart(2, '0')}`;
-    el.classList.toggle('running', uiState.stopwatchRunning);
+    const elapsedMin = Math.floor(sec / 60);
+    const totalEstMin = Math.round((sec + remSec) / 60);
+    const icon = uiState.stopwatchRunning ? '⏱' : '⏸';
+    if (remSec <= 60) {
+      el.textContent = `${icon} 已练 ${elapsedMin}m · 收尾`;
+      el.classList.toggle('running', uiState.stopwatchRunning);
+    } else if (totalEstMin > 75) {
+      el.textContent = `${icon} ${elapsedMin}m · 预计 ${totalEstMin}m ⚠️`;
+      el.classList.remove('running');
+      el.classList.add('pace-warn');
+    } else {
+      el.textContent = `${icon} ${elapsedMin}m · 预计 ${totalEstMin}m`;
+      el.classList.toggle('running', uiState.stopwatchRunning);
+    }
   }
 
   // ---------- Rest & Isometric Hold Timer ----------
@@ -563,6 +669,25 @@
       scheduleSwNotification(remMs, '⚡ 休息结束！', `${timerState.label} 已到点，准备下一组`);
       tickTimer();
     }
+  }
+
+  function skipTimerWithUndo() {
+    if (!timerState.active) return;
+    skippedTimerBackup = { ...timerState };
+    stopTimer(false);
+    showToastWithAction('已跳过休息计时', '↩ 撤销', () => {
+      if (skippedTimerBackup && skippedTimerBackup.endTimeMs > Date.now()) {
+        timerState = { ...skippedTimerBackup };
+        skippedTimerBackup = null;
+        const remMs = timerState.endTimeMs - Date.now();
+        scheduleSwNotification(remMs, '⚡ 休息结束！', `${timerState.label} 已到点，准备下一组`);
+        renderTimerDock();
+        clearInterval(timerIntervalId);
+        timerIntervalId = setInterval(tickTimer, 200);
+      } else {
+        showToast('原倒计时已自然到点');
+      }
+    });
   }
 
   function stopTimer(playAlert = false) {
@@ -651,13 +776,13 @@
     }
     try {
       if (!silent) showToast('🔄 正在从 GitHub 拉取最新处方...');
-      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncCfg.gistId)}`, {
+      const res = await fetchWithTimeout(`https://api.github.com/gists/${encodeURIComponent(syncCfg.gistId)}`, {
         headers: {
           Accept: 'application/vnd.github+json',
           Authorization: `Bearer ${syncCfg.token}`
         },
         cache: 'no-store'
-      });
+      }, 8000);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data.files && data.files['plan_state.json'] && data.files['plan_state.json'].content) {
@@ -718,7 +843,7 @@
           }
         }
       };
-      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncCfg.gistId)}`, {
+      const res = await fetchWithTimeout(`https://api.github.com/gists/${encodeURIComponent(syncCfg.gistId)}`, {
         method: 'PATCH',
         headers: {
           Accept: 'application/vnd.github+json',
@@ -726,7 +851,7 @@
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(payload)
-      });
+      }, 8000);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       syncCfg.dirty = false;
       syncCfg.lastSyncAt = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
@@ -736,7 +861,7 @@
       vibrate([80, 50, 120]);
       showToast('🎉 云同步成功！回电脑说一声「练完了」即可更新 Excel');
     } catch (err) {
-      showToast(`⚠️ 网络暂时不通 (${err.message})，记录已安全保存在本机！`, 3500);
+      showToast(`✅ 已安全保存在手机本地（${err.message}，联网后自动补传）`, 3600);
       renderFinishPanel();
     } finally {
       if (btn) btn.disabled = false;
@@ -1170,6 +1295,19 @@
               ${block.sets.map((s) => renderSetRowHtml(block, s, sess.rows[String(s.row)], exInfo)).join('')}
             </div>
 
+            <!-- 零负担动作级 4 档 RIR 胶囊（直通 Excel M列，可不选） -->
+            <div class="rir-row">
+              <span class="rir-label">余力 RIR</span>
+              ${[
+                { val: '4+', txt: '4+ 轻松' },
+                { val: '2-3', txt: '2–3 刚好' },
+                { val: '1', txt: '1 偏紧' },
+                { val: '0', txt: '0/勉强' }
+              ].map((opt) => `
+                <button class="rir-pill ${bState.rir === opt.val ? 'selected' : ''}" data-action="pick-rir" data-block="${esc(block.blockId)}" data-rir="${esc(opt.val)}">${esc(opt.txt)}</button>
+              `).join('')}
+            </div>
+
             <!-- 体感/疑问备注（直通 Excel N列） -->
             <div class="note-area">
               <button class="note-toggle-btn" data-action="toggle-note" data-block="${esc(block.blockId)}">
@@ -1306,10 +1444,17 @@
       if (action === 'toggle-card') {
         el.addEventListener('click', (e) => {
           if (e.target.closest('.ex-header-btns')) return;
+          if (uiState.justFinishedBlockId && uiState.justFinishedBlockId !== blockId) {
+            delete uiState.expandedCards[uiState.justFinishedBlockId];
+            uiState.justFinishedBlockId = null;
+          }
           const workSets = block.sets.filter((s) => s.setType !== '热身' && s.setType !== '轻试');
           const allDone = (workSets.length ? workSets : block.sets).every((s) => sess.rows[String(s.row)].done);
           const cur = uiState.expandedCards[blockId] !== undefined ? uiState.expandedCards[blockId] : !allDone;
           uiState.expandedCards[blockId] = !cur;
+          if (!uiState.expandedCards[blockId] && uiState.justFinishedBlockId === blockId) {
+            uiState.justFinishedBlockId = null;
+          }
           saveUiState();
           renderWorkoutDay(dayObj);
         });
@@ -1369,7 +1514,7 @@
           }
 
           bState.activeExerciseId = subId;
-          bState.versionTag = subTag || '';
+          bState.versionTag = subId === block.canonicalName ? '' : `[替:${subId}]`;
 
           // Auto-switch uncompleted set weights/reps to substitute's last history or fallback!
           if (subId === block.canonicalName && bState.canonicalDraft) {
@@ -1417,6 +1562,15 @@
           saveLogs(true);
           saveUiState();
           showToast(subTag ? `⇄ 已切换为 ${subId}（已载入对应参考重量）` : `↩ 已恢复原计划：${subId}`);
+          renderWorkoutDay(dayObj);
+        });
+      } else if (action === 'pick-rir') {
+        el.addEventListener('click', () => {
+          const rVal = el.getAttribute('data-rir');
+          bState.rir = bState.rir === rVal ? '' : rVal;
+          vibrate(15);
+          syncBlockMetaToRows(dayObj, block, sess);
+          saveLogs(true);
           renderWorkoutDay(dayObj);
         });
       } else if (action === 'toggle-tag') {
@@ -1503,11 +1657,18 @@
               ensureNotificationPermission(false);
             }
 
-            // Auto-collapse card if this was the final working set of the card
+            // If user starts working on a new card, fold away any previous delayed-collapse finished card
+            if (uiState.justFinishedBlockId && uiState.justFinishedBlockId !== blockId) {
+              delete uiState.expandedCards[uiState.justFinishedBlockId];
+              uiState.justFinishedBlockId = null;
+            }
+
+            // Delayed collapse: when final working set is checked, KEEP card open so user can tap RIR/chip/note!
             const workSets = block.sets.filter((s) => s.setType !== '热身' && s.setType !== '轻试');
             const target = workSets.length ? workSets : block.sets;
             if (target.every((s) => sess.rows[String(s.row)].done)) {
-              delete uiState.expandedCards[blockId];
+              uiState.expandedCards[blockId] = true;
+              uiState.justFinishedBlockId = blockId;
               saveUiState();
             }
 
@@ -1537,23 +1698,44 @@
     });
   }
 
+  function exportLogsJsonFile() {
+    const blob = new Blob([JSON.stringify(logsState, null, 2)], { type: 'application/json' });
+    const fname = `workout_logs_c${planState ? planState.cycle : 5}_${todayStr()}.json`;
+    const file = new File([blob], fname, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: fname }).catch(() => {});
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('📤 已导出 JSON 备份文件');
+  }
+
   function renderFinishPanel() {
     const panel = document.getElementById('finishPanel');
     if (!panel) return;
     const syncHint = syncCfg.lastSyncAt
-      ? `上次云端同步：今日 ${syncCfg.lastSyncAt}${syncCfg.dirty ? '（有新修改未上传）' : ' ✓'}`
-      : '每填一组均已实时保存在手机本地，锁屏或没网都不会丢';
+      ? `上次云端同步：今日 ${syncCfg.lastSyncAt}${syncCfg.dirty ? '（有新修改待上传）' : ' ✓'}`
+      : '每填一组均已实时保存在手机本地，弱网自动排队补传';
 
     panel.innerHTML = `
       <button class="primary-sync-btn" id="btnPrimarySync">☁️ 完成今日训练 · 云端同步</button>
       <div class="secondary-row">
-        <button class="secondary-btn" id="btnCopySummary">📋 复制今日战报（离线兜底）</button>
+        <button class="secondary-btn" id="btnCopySummary">📋 复制文字战报</button>
+        <button class="secondary-btn" id="btnExportJson">📤 导出 JSON备份</button>
       </div>
       <div class="sync-meta-text">${esc(syncHint)}</div>
     `;
 
     document.getElementById('btnPrimarySync').addEventListener('click', pushLogsToCloud);
     document.getElementById('btnCopySummary').addEventListener('click', copySummaryToClipboard);
+    document.getElementById('btnExportJson').addEventListener('click', exportLogsJsonFile);
   }
 
   function renderAll() {
@@ -1612,7 +1794,12 @@
     // Global timer & topbar listeners
     document.getElementById('btnTimerMinus').addEventListener('click', () => adjustTimer(-15));
     document.getElementById('btnTimerPlus').addEventListener('click', () => adjustTimer(30));
-    document.getElementById('btnTimerSkip').addEventListener('click', () => stopTimer(false));
+    document.getElementById('btnTimerSkip').addEventListener('click', () => skipTimerWithUndo());
+    window.addEventListener('online', () => {
+      if (syncCfg.dirty && syncCfg.gistId && syncCfg.token) {
+        pushLogsToCloud();
+      }
+    });
     document.getElementById('sessionStopwatch').addEventListener('click', toggleStopwatch);
     updateNotifBtnVisibility();
     const btnNotif = document.getElementById('btnEnableNotif');

@@ -1,7 +1,9 @@
 sync_config.local.json
 pair_qr.local.html
 token.txt
+backups/
 __pycache__/
 *.pyc
 .DS_Store
+
 

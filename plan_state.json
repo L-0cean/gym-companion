@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "cycle": 5,
-  "generatedAt": "2026-12-13T21:37:59+08:00",
+  "generatedAt": "2026-12-13T22:11:27+08:00",
   "recommendedDay": "3 上肢B",
   "exerciseHistory": {
     "杠铃卧推": {
@@ -9,6 +9,18 @@
       "summary": "45 kg × 6 / 6 / 6",
       "lastWeight": 45,
       "lastReps": 6
+    },
+    "胸托划船": {
+      "dateLabel": "第5轮 1 上肢A",
+      "summary": "40 kg × 12 / 12 / 12",
+      "lastWeight": 40,
+      "lastReps": 12
+    },
+    "辅助引体": {
+      "dateLabel": "周一 上肢A",
+      "summary": "30.0 × 10.0",
+      "lastWeight": 30,
+      "lastReps": 10
     },
     "高位下拉（中立／宽握）": {
       "dateLabel": "第5轮 1 上肢A",
@@ -20,6 +32,12 @@
       "dateLabel": "第5轮 1 上肢A",
       "summary": "靠里的机器35 / 35 / 35 × 12 / 12 / 12",
       "lastWeight": 35,
+      "lastReps": 12
+    },
+    "弹力带下压": {
+      "dateLabel": "周一 上肢A",
+      "summary": "15.0 × 12.0",
+      "lastWeight": 15,
       "lastReps": 12
     },
     "绳索三头下压（双手绳索）": {
@@ -46,6 +64,12 @@
       "lastWeight": 50,
       "lastReps": 10
     },
+    "普通分腿蹲": {
+      "dateLabel": "周二 下肢A",
+      "summary": "无负重 × 8.0",
+      "lastWeight": null,
+      "lastReps": 8
+    },
     "保加利亚分腿蹲": {
       "dateLabel": "周二 下肢A",
       "summary": "负重5kg × 8.0",
@@ -69,12 +93,6 @@
       "summary": "单手4 × 14",
       "lastWeight": 4,
       "lastReps": 14
-    },
-    "胸托划船": {
-      "dateLabel": "第5轮 1 上肢A",
-      "summary": "40 kg × 12 / 12 / 12",
-      "lastWeight": 40,
-      "lastReps": 12
     },
     "哑铃锤式弯举": {
       "dateLabel": "12-07 上肢B(轮4)",

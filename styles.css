@@ -98,6 +98,12 @@ button, input, textarea {
   border: 1px solid rgba(16, 185, 129, 0.35);
 }
 
+.session-stopwatch.pace-warn {
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+}
+
 .topbar-actions {
   display: flex;
   align-items: center;
@@ -749,9 +755,61 @@ button, input, textarea {
   justify-content: center;
 }
 
+/* Action-level 4-tier RIR Pills (M Column) */
+.rir-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+.rir-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+  flex-shrink: 0;
+  margin-right: 2px;
+}
+
+.rir-pill {
+  flex: 1;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 6px 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rir-pill.selected[data-rir="4+"] {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: #10b981;
+  color: #6ee7b7;
+}
+.rir-pill.selected[data-rir="2-3"] {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+.rir-pill.selected[data-rir="1"] {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: #f59e0b;
+  color: #fcd34d;
+}
+.rir-pill.selected[data-rir="0"] {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
 /* Note / Question Box */
 .note-area {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .note-toggle-btn {
@@ -823,12 +881,12 @@ button, input, textarea {
   text-align: center;
 }
 
-/* Floating Bottom Timer Dock */
+/* Floating Bottom Timer Dock (extra safe inset against Android gesture bar) */
 .timer-dock {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px));
   max-width: 576px;
   margin: 0 auto;
   z-index: 60;
@@ -891,12 +949,13 @@ button, input, textarea {
 
 .timer-controls {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 
 .t-btn {
-  height: 38px;
-  padding: 0 11px;
+  height: 40px;
+  padding: 0 12px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--bg-elevated);
@@ -906,9 +965,24 @@ button, input, textarea {
 }
 
 .t-btn-skip {
-  background: rgba(239, 68, 68, 0.16);
-  border-color: rgba(239, 68, 68, 0.35);
+  margin-left: 6px;
+  padding: 0 10px;
+  background: rgba(239, 68, 68, 0.13);
+  border-color: rgba(239, 68, 68, 0.3);
   color: #fca5a5;
+  font-size: 12px;
+}
+
+.toast-undo-btn {
+  margin-left: 10px;
+  background: #2563eb;
+  border: none;
+  color: #fff;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 /* Modal & Toast */

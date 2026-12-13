@@ -1,0 +1,34 @@
+{
+  "maxJumpRatioForFullSets": 0.15,
+  "deloadCycleInterval": 6,
+  "slots": {
+    "杠铃卧推": { "unitType": "kg", "sets": 3, "repRange": [5, 6], "stepKg": 2.5, "isMainLift": true, "note": "护杠到位，沉肩掰杠稳背" },
+    "胸托划船": { "unitType": "kg", "sets": 3, "repRange": [8, 12], "stepKg": 2.5, "isMainLift": false, "note": "胸贴垫，手肘向后带动" },
+    "哑铃侧平举": { "unitType": "kg", "sets": 3, "repRange": [12, 15], "stepKg": 2.0, "isShoulderIso": true, "note": "先2kg轻试；肩胛平面向外伸不耸肩" },
+    "高位下拉（中立／宽握）": { "unitType": "kg", "sets": 3, "repRange": [8, 12], "stepKg": 2.5, "isMainLift": false, "note": "P列记靠里/外机与握法" },
+    "绳索三头下压（双手绳索）": { "unitType": "kg", "sets": 2, "repRange": [12, 15], "stepKg": 2.5, "isMainLift": false, "note": "全握腕中立，大臂贴身固定" },
+    "普通哑铃弯举": { "unitType": "kg", "sets": 2, "repRange": [8, 12], "stepKg": 2.0, "isMainLift": false, "note": "左手起手单手轮流，右手对齐次数" },
+    "Pallof Press": { "unitType": "band", "sets": 1, "repRange": [10, 10], "stepKg": 0, "isMainLift": false, "note": "抗旋转核心，超时可跳" },
+
+    "杠铃深蹲": { "unitType": "kg", "sets": 3, "repRange": [5, 6], "stepKg": 2.5, "isMainLift": true, "note": "蓄气稳腹压，调好护杠" },
+    "原地分腿蹲（私教版）": { "unitType": "kg", "sets": 2, "repRange": [8, 10], "stepKg": 2.0, "isMainLift": false, "note": "先练弱侧，垂直上下不前冲" },
+    "俯卧腿弯举": { "unitType": "kg", "sets": 2, "repRange": [10, 12], "stepKg": 2.5, "isMainLift": false, "note": "臀贴垫不翘起，慢放离心" },
+    "史密斯机单腿提踵（垫高）／替代提踵": { "unitType": "kg", "sets": 2, "repRange": [12, 15], "stepKg": 2.5, "isMainLift": false, "note": "空杆20+加片计总重，禁弹底" },
+    "下斜板卷腹": { "unitType": "level", "sets": 3, "repRange": [12, 15], "stepKg": 1, "isMainLift": false, "note": "只卷上背不躺平泄力" },
+    "平板支撑": { "unitType": "sec", "sets": 2, "repRange": [40, 60], "stepSec": 5, "isMainLift": false, "note": "骨盆微后倾锁紧腹压" },
+
+    "器械肩推（私教版）": { "unitType": "kg", "sets": 3, "repRange": [8, 12], "stepKg": 2.5, "isMainLift": true, "isShoulderIso": false, "note": "先5/10kg轻试无痛，前臂竖直" },
+    "绳索水平划船（私教版）": { "unitType": "kg", "sets": 3, "repRange": [8, 12], "stepKg": 2.5, "isMainLift": false, "note": "严守上半身静止，拉向小腹" },
+    "器械推胸（私教版）": { "unitType": "kg", "sets": 2, "repRange": [8, 12], "stepKg": 2.5, "isMainLift": false, "note": "先15×10热身，握把卡最后一格" },
+    "高位下拉／辅助引体（二选一）": { "unitType": "kg", "sets": 3, "repRange": [8, 12], "stepKg": 2.5, "isMainLift": false, "note": "下拉或40kg辅助引体3×5–8" },
+    "哑铃反向飞鸟": { "unitType": "kg", "sets": 3, "repRange": [12, 15], "stepKg": 2.0, "isShoulderIso": true, "note": "先2kg轻试；头不前探不耸肩" },
+    "哑铃锤式弯举": { "unitType": "kg", "sets": 1, "repRange": [8, 12], "stepKg": 2.0, "isMainLift": false, "note": "左手起手轮流做" },
+    "死虫式（手臂身侧）": { "unitType": "bodyweight", "sets": 1, "repRange": [8, 10], "stepKg": 0, "isMainLift": false, "note": "腰贴地慢伸腿" },
+    "俯卧撑（可选）": { "unitType": "bodyweight", "sets": 2, "repRange": [6, 10], "stepKg": 0, "isOptional": true, "note": "精力充沛且无肩痛时选做" },
+
+    "杠铃罗马尼亚硬拉": { "unitType": "kg", "sets": 3, "repRange": [6, 8], "stepKg": 2.5, "isMainLift": true, "note": "臀向后推杠贴腿，戴手套稳握" },
+    "股四头辅助（三选一）": { "unitType": "kg", "sets": 2, "repRange": [8, 10], "stepKg": 5.0, "isMainLift": false, "note": "优先哈克深蹲，控制深度不弹底" },
+    "前臂支撑罗马椅举膝": { "unitType": "bodyweight", "sets": 3, "repRange": [12, 15], "stepKg": 0, "isMainLift": false, "note": "慢放离心2–3秒防摆荡" },
+    "侧平板支撑": { "unitType": "sec", "sets": 2, "repRange": [40, 50], "stepSec": 5, "isMainLift": false, "note": "肘在肩正下方，右侧不适切屈膝" }
+  }
+}

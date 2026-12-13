@@ -34,6 +34,8 @@ MIRROR_XLSX_PATHS = [
 ]
 PLAN_JSON_PATH = os.path.join(APP_DIR, "plan_state.json")
 LOCAL_CFG_PATH = os.path.join(APP_DIR, "sync_config.local.json")
+RULES_JSON_PATH = os.path.join(APP_DIR, "progression_rules.json")
+BACKUP_DIR = os.path.join(APP_DIR, "backups")
 
 WORKOUT_SHEETS = ["1 上肢A", "2 下肢A", "3 上肢B", "4 下肢B"]
 VALID_SET_TYPES = {"热身", "轻试", "正式", "可选"}
@@ -127,8 +129,18 @@ def short_date_tag(raw_dt: str) -> str:
     return s[:16]
 
 
+def extract_sub_name(text: str):
+    """Extract substitute exercise name from [替:XXX] or 替：XXX tag if present."""
+    if not text:
+        return None
+    m = re.search(r"(?:\[替:([^\]]+)\]|替[：:]\s*([^|，,\s；;\]]+))", str(text))
+    if m:
+        return (m.group(1) or m.group(2)).strip()
+    return None
+
+
 def extract_historical_records(wb) -> dict:
-    """Scan 历史训练实录 from top to bottom to get the latest archived record per exercise key."""
+    """Scan 历史训练实录 from top to bottom to get the latest archived record per actual exercise key."""
     hist = {}
     if "历史训练实录" not in wb.sheetnames:
         return hist
@@ -139,11 +151,18 @@ def extract_historical_records(wb) -> dict:
         st = str(ws.cell(r, 4).value or "").strip()
         w_raw = ws.cell(r, 8).value
         reps_raw = ws.cell(r, 9).value
+        note_11 = ws.cell(r, 11).value
+        note_12 = ws.cell(r, 12).value
         status = str(ws.cell(r, 13).value or "").strip()
         if not ex_raw or st in ("热身", "轻试") or status == "未填写":
             continue
         ex_key = str(ex_raw).strip()
-        targets = HISTORY_NAME_ALIASES.get(ex_key)
+        # Check if a substitute was actually performed!
+        sub_actual = extract_sub_name(f"{note_11 or ''} {note_12 or ''} {ex_key}")
+        if sub_actual:
+            targets = HISTORY_NAME_ALIASES.get(sub_actual, [sub_actual])
+        else:
+            targets = HISTORY_NAME_ALIASES.get(ex_key)
         if not targets:
             continue
         w_str = str(w_raw or "").strip()
@@ -415,9 +434,14 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
                         "lastWeight": done_work[-1]["excelK"],
                         "lastReps": done_work[0]["excelL"],
                     }
-                    live_hist[cname] = new_rec
-                    if cname == "高位下拉（中立／宽握）":
-                        live_hist["高位下拉／辅助引体（二选一）"] = new_rec
+                    sub_actual = extract_sub_name(ver)
+                    if sub_actual:
+                        # Route substitute performance to the substitute exercise ONLY, never polluting canonical!
+                        live_hist[sub_actual] = new_rec
+                    else:
+                        live_hist[cname] = new_rec
+                        if cname == "高位下拉（中立／宽握）":
+                            live_hist["高位下拉／辅助引体（二选一）"] = new_rec
 
         days.append(
             {
@@ -781,6 +805,342 @@ def cmd_deploy_github(args):
     print(f"[READY] Local QR Pairing Page: {qr_html_path}")
 
 
+def count_recent_stagnant_cycles(wb, ex_name: str, cur_weight_num) -> int:
+    """Count how many consecutive recent archived records of ex_name stayed at cur_weight_num without advancing."""
+    if cur_weight_num is None or "历史训练实录" not in wb.sheetnames:
+        return 0
+    ws = wb["历史训练实录"]
+    weights = []
+    for r in range(5, ws.max_row + 1):
+        ex_raw = str(ws.cell(r, 3).value or "").strip()
+        st = str(ws.cell(r, 4).value or "").strip()
+        note_11 = str(ws.cell(r, 11).value or "")
+        if not ex_raw or st in ("热身", "轻试") or extract_sub_name(note_11):
+            continue
+        targets = HISTORY_NAME_ALIASES.get(ex_raw, [])
+        if ex_name in targets:
+            w = parse_last_numeric_weight(ws.cell(r, 8).value)
+            if isinstance(w, (int, float)):
+                weights.append(float(w))
+    streak = 0
+    for w in reversed(weights):
+        if abs(w - float(cur_weight_num)) < 1e-4:
+            streak += 1
+        else:
+            break
+    return streak
+
+
+def compute_close_round_plan(xlsx_path: str = MASTER_XLSX, deload: bool = False) -> dict:
+    with open(RULES_JSON_PATH, "r", encoding="utf-8") as f:
+        rules_cfg = json.load(f)
+    slot_rules = rules_cfg.get("slots", {})
+    max_jump = float(rules_cfg.get("maxJumpRatioForFullSets", 0.15))
+    deload_interval = int(rules_cfg.get("deloadCycleInterval", 6))
+
+    wb = openpyxl.load_workbook(xlsx_path, data_only=False)
+    plan = export_plan_from_excel(xlsx_path)
+    cycle = plan["cycle"]
+    next_cycle = cycle + 1
+
+    incomplete_days = [d["id"] for d in plan["days"] if not d["completedInExcel"]]
+    proposals = []
+    warnings = []
+    stalled_main_count = 0
+
+    for d in plan["days"]:
+        sheet_name = d["id"]
+        for blk in d["exercises"]:
+            cname = blk["canonicalName"]
+            rule = slot_rules.get(cname, {"unitType": "kg", "sets": 3, "repRange": [8, 12], "stepKg": 2.5})
+            work_sets = [s for s in blk["sets"] if s["setType"] in ("正式", "可选")]
+            if not work_sets:
+                continue
+            first_row = work_sets[0]["row"]
+            old_f = work_sets[0]["recWeightText"]
+
+            done_sets = [
+                s for s in work_sets
+                if (s["excelK"] is not None and str(s["excelK"]).strip() != "")
+                or (s["excelL"] is not None and str(s["excelL"]).strip() != "")
+            ]
+            p_tags = " ".join(str(s.get("excelP") or "") for s in done_sets).strip()
+            notes = "；".join(str(s.get("excelN") or "") for s in done_sets if s.get("excelN")).strip()
+            rirs = [str(s.get("excelM") or "").strip() for s in done_sets if s.get("excelM")]
+            rir_val = rirs[-1] if rirs else ""
+            sub_used = extract_sub_name(p_tags)
+
+            ks = [s["excelK"] for s in done_sets if s["excelK"] is not None and str(s["excelK"]).strip() != ""]
+            ls = []
+            for s in done_sets:
+                if s["excelL"] is not None and str(s["excelL"]).strip() != "":
+                    m_n = re.search(r"\d+", str(s["excelL"]))
+                    if m_n:
+                        ls.append(int(m_n.group(0)))
+
+            perf_str = f"{ks[-1] if ks else '自重'} × {'/'.join(str(x) for x in ls)}" if done_sets else "未做/跳过"
+            if sub_used:
+                perf_str += f" [替:{sub_used}]"
+
+            u_type = rule.get("unitType", "kg")
+            low_r, high_r = rule.get("repRange", [8, 12])
+            target_sets = rule.get("sets", len(work_sets))
+            step_kg = float(rule.get("stepKg", 2.5))
+            cue_tail = rule.get("note", "")
+
+            has_pain_or_grip_warn = bool(re.search(r"痛|不适|拉扯|抓不住|受伤", notes))
+            is_zero_rir = rir_val in ("0", "0/勉强")
+
+            warn_tag = ""
+            if deload:
+                if u_type == "kg" and ks:
+                    cur_num = parse_last_numeric_weight(str(ks[-1]))
+                    dl_w = clean_num(round((float(cur_num) * 0.85) / 2.5) * 2.5) if isinstance(cur_num, (int, float)) else ks[-1]
+                    new_f = f"【减载恢复】{dl_w} kg × {max(1, target_sets - 1)}×{low_r}（减载轮留 RIR 4+ 恢复中枢精力；{cue_tail}）"
+                else:
+                    new_f = f"【减载恢复】轻松完成 1–2 组留足余力（{cue_tail}）"
+            elif not done_sets or rule.get("isOptional"):
+                new_f = old_f
+            elif sub_used:
+                new_f = old_f
+                warn_tag = f"本轮使用平替({sub_used})，主项处方保留不误升"
+            else:
+                all_hit_upper = len(ls) >= target_sets and all(x >= high_r for x in ls)
+                if u_type == "kg":
+                    cur_num = parse_last_numeric_weight(str(ks[-1])) if ks else parse_default_weight(cname, "正式", old_f, 20)
+                    cur_num = clean_num(float(cur_num)) if isinstance(cur_num, (int, float)) else 20
+                    stagnant = count_recent_stagnant_cycles(wb, cname, cur_num)
+
+                    if has_pain_or_grip_warn or is_zero_rir:
+                        reason = "RIR=0极限" if is_zero_rir else "备注含握力/不适反馈"
+                        new_f = f"【巩固】{cur_num} kg × {target_sets}×{low_r}–{high_r}（上轮{perf_str}但{reason}，先稳住质量；{cue_tail}）"
+                        warn_tag = f"⚠️ {reason}自动转巩固"
+                    elif all_hit_upper:
+                        nxt_w = clean_num(cur_num + step_kg)
+                        jump_ratio = (step_kg / float(cur_num)) if float(cur_num) > 0 else 0
+                        if jump_ratio > max_jump:
+                            pct = int(round(jump_ratio * 100))
+                            new_f = f"【阶梯突破/试重】首组试 {nxt_w} kg，后组稳 {cur_num} kg × {low_r}–{high_r}（单档跨度+{pct}%防代偿；{cue_tail}）"
+                            warn_tag = f"🪜 大跨度(+{pct}%)启用首组阶梯升重"
+                        else:
+                            new_f = f"【突破】{nxt_w} kg × {target_sets}×{low_r}–{high_r}（上轮{cur_num}×{high_r}×{target_sets}打满；{cue_tail}）"
+                    else:
+                        new_f = f"【巩固】{cur_num} kg × {target_sets}×{low_r}–{high_r}（上轮{perf_str}，打满{target_sets}×{high_r}再升；{cue_tail}）"
+                        if stagnant >= 2:
+                            warn_tag = f"🧊 已连续{stagnant + 1}轮停留{cur_num}kg（可考虑首组阶梯微冲或换平替变式）"
+                            if rule.get("isMainLift"):
+                                stalled_main_count += 1
+                elif u_type == "level":
+                    cur_lvl_m = re.search(r"(\d+)", str(ks[-1])) if ks else None
+                    cur_lvl = int(cur_lvl_m.group(1)) if cur_lvl_m else 5
+                    if all_hit_upper and not is_zero_rir:
+                        new_f = f"【突破】调至 {cur_lvl + 1}格（或{cur_lvl}格抱2.5kg片）× {target_sets}×{low_r}–{high_r}（上轮{cur_lvl}格打满；{cue_tail}）"
+                    else:
+                        new_f = f"【巩固】{cur_lvl}格 × {target_sets}×{low_r}–{high_r}（上轮{perf_str}，稳满{target_sets}×{high_r}再升；{cue_tail}）"
+                elif u_type == "sec":
+                    cur_s = min(ls) if ls else low_r
+                    if len(ls) >= 1 and cur_s >= low_r and not has_pain_or_grip_warn:
+                        nxt_s = min(high_r, cur_s + int(rule.get("stepSec", 5)))
+                        tag = "【突破】" if nxt_s > cur_s else "【巩固】"
+                        new_f = f"{tag}自重 {nxt_s}秒 × {target_sets}（上轮{perf_str}；{cue_tail}）"
+                    else:
+                        new_f = f"【巩固】自重 {cur_s}秒 × {target_sets}（{cue_tail}）"
+                else:
+                    new_f = old_f
+
+            if warn_tag:
+                warnings.append(f"[{sheet_name} · {cname}] {warn_tag}")
+
+            proposals.append(
+                {
+                    "sheetName": sheet_name,
+                    "row": first_row,
+                    "canonicalName": cname,
+                    "lastPerf": perf_str,
+                    "rir": rir_val or "—",
+                    "oldF": old_f,
+                    "newF": new_f,
+                    "warning": warn_tag,
+                }
+            )
+
+    deload_recommended = (cycle % deload_interval == 0) or (stalled_main_count >= 2)
+    if deload_recommended and not deload:
+        warnings.append(
+            f"🔔 周期疲劳提醒：当前已完成第 {cycle} 轮（或有 ≥2 个主项连固），若近期下午学习犯困/关节发紧，可加 --deload 生成下一轮减载恢复处方。"
+        )
+
+    return {
+        "currentCycle": cycle,
+        "nextCycle": next_cycle,
+        "incompleteDays": incomplete_days,
+        "deloadMode": deload,
+        "deloadRecommended": deload_recommended,
+        "proposals": proposals,
+        "warnings": warnings,
+    }
+
+
+def apply_close_round(xlsx_path: str = MASTER_XLSX, deload: bool = False, force: bool = False, mirror_paths=None) -> dict:
+    if mirror_paths is None:
+        mirror_paths = MIRROR_XLSX_PATHS
+
+    lock_file = os.path.join(os.path.dirname(xlsx_path), "~$" + os.path.basename(xlsx_path))
+    if os.path.exists(lock_file):
+        raise RuntimeError(f"检测到 Excel 文件正处于打开锁定状态 ({lock_file})，请先关闭 Excel/WPS 后再归档。")
+
+    summary = compute_close_round_plan(xlsx_path=xlsx_path, deload=deload)
+    if summary["incompleteDays"] and not force:
+        raise RuntimeError(f"本轮尚有未完成单页 {summary['incompleteDays']}，如需强制归档请加 --force。")
+
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    backup_path = os.path.join(BACKUP_DIR, f"训练计划_第{summary['currentCycle']}轮归档前备份_{ts}.xlsx")
+    shutil.copy2(xlsx_path, backup_path)
+
+    wb = openpyxl.load_workbook(xlsx_path, data_only=False)
+    plan = export_plan_from_excel(xlsx_path)
+    ws_hist = wb["历史训练实录"]
+    cur_r = ws_hist.max_row
+    today_d = datetime.date.today().isoformat()
+
+    # 1. Append all 4 workouts to 历史训练实录
+    appended_rows = 0
+    for idx, d in enumerate(plan["days"], start=1):
+        sheet_name = d["id"]
+        short_s = sheet_name.split()[-1]
+        cur_r += 2  # leave 1 blank separator row
+        ws_hist.cell(cur_r, 1).value = f"自主训练实录｜{today_d} 第{summary['currentCycle']}轮第{idx}练·{short_s}（自动归档）"
+        appended_rows += 1
+
+        for blk in d["exercises"]:
+            for grp_type, pred in [("热身/轻试", lambda x: x in ("热身", "轻试")), ("正式/可选", lambda x: x in ("正式", "可选"))]:
+                sub_sets = [
+                    s for s in blk["sets"]
+                    if pred(s["setType"])
+                    and ((s["excelK"] is not None and str(s["excelK"]).strip() != "") or (s["excelL"] is not None and str(s["excelL"]).strip() != ""))
+                ]
+                if not sub_sets:
+                    continue
+                cur_r += 1
+                s0 = sub_sets[0]
+                nums = [str(s["setNum"]) for s in sub_sets]
+                num_span = nums[0] if len(nums) == 1 else f"{nums[0]}–{nums[-1]}"
+                ks = [str(s["excelK"]) for s in sub_sets if s["excelK"] is not None and str(s["excelK"]).strip() != ""]
+                ls = [str(s["excelL"]) for s in sub_sets if s["excelL"] is not None and str(s["excelL"]).strip() != ""]
+                ms = [str(s["excelM"]) for s in sub_sets if s.get("excelM")]
+                ns = [str(s["excelN"]) for s in sub_sets if s.get("excelN")]
+                ps = [str(s["excelP"]) for s in sub_sets if s.get("excelP")]
+
+                w_str = (ks[0] if len(set(ks)) == 1 else " / ".join(ks)) if ks else "自重"
+                if w_str and re.match(r"^\d+(\.\d+)?$", w_str):
+                    w_str += " kg"
+                r_str = " / ".join(ls) if ls else "已完成"
+
+                ws_hist.cell(cur_r, 1).value = f"{today_d}｜自主{short_s}(轮{summary['currentCycle']})"
+                ws_hist.cell(cur_r, 2).value = s0["row"]
+                ws_hist.cell(cur_r, 3).value = blk["canonicalName"] + ("（热身）" if grp_type == "热身/轻试" else "")
+                ws_hist.cell(cur_r, 4).value = s0["setType"]
+                ws_hist.cell(cur_r, 5).value = num_span
+                ws_hist.cell(cur_r, 6).value = s0["recWeightText"]
+                ws_hist.cell(cur_r, 7).value = s0["recRepsText"]
+                ws_hist.cell(cur_r, 8).value = w_str
+                ws_hist.cell(cur_r, 9).value = r_str
+                ws_hist.cell(cur_r, 10).value = ms[-1] if ms else None
+                ws_hist.cell(cur_r, 11).value = ps[0] if ps else None
+                ws_hist.cell(cur_r, 12).value = "；".join(ns) if ns else None
+                ws_hist.cell(cur_r, 13).value = "已记录"
+                appended_rows += 1
+
+    # 2. Clear K-P on 4 workout sheets, update Row 6 banner & write new F-column prescriptions
+    prop_map = {(p["sheetName"], p["row"]): p["newF"] for p in summary["proposals"]}
+    for sheet_name in WORKOUT_SHEETS:
+        ws = wb[sheet_name]
+        ws.cell(6, 1).value = f"第{summary['nextCycle']}轮已清空开启：F列已标明【巩固】或【突破】；日常用手机PWA记录同步（自动回写K–P列）。"
+        for r in range(8, 32):
+            if (sheet_name, r) in prop_map:
+                ws.cell(r, 6).value = prop_map[(sheet_name, r)]
+            # Only clear K-P on exercise rows or overflow note rows, never merged footer banners!
+            row_type = ws.cell(r, 4).value
+            col_a = ws.cell(r, 1).value
+            if row_type in VALID_SET_TYPES or (col_a is None and not isinstance(ws.cell(r, 14), openpyxl.cell.cell.MergedCell)):
+                for c in range(11, 17):
+                    cell = ws.cell(r, c)
+                    if not isinstance(cell, openpyxl.cell.cell.MergedCell):
+                        cell.value = None
+
+    if "穿插 爬坡有氧" in wb.sheetnames:
+        ws_c = wb["穿插 爬坡有氧"]
+        for r in range(5, 13):
+            for c in range(7, 12):
+                cell = ws_c.cell(r, c)
+                if not isinstance(cell, openpyxl.cell.cell.MergedCell):
+                    cell.value = None
+
+    formal_sum = sum(1 for name in WORKOUT_SHEETS for r in range(8, 32) if wb[name].cell(r, 4).value == "正式")
+    if formal_sum != 61:
+        raise RuntimeError(f"Formal set count integrity check failed: expected 61, got {formal_sum}")
+
+    wb.save(xlsx_path)
+
+    synced = [xlsx_path]
+    for mp in mirror_paths:
+        if os.path.exists(os.path.dirname(mp)):
+            shutil.copy2(xlsx_path, mp)
+            synced.append(mp)
+
+    return {
+        "archivedCycle": summary["currentCycle"],
+        "nextCycle": summary["nextCycle"],
+        "backupPath": backup_path,
+        "appendedHistoryRows": appended_rows,
+        "syncedPaths": synced,
+    }
+
+
+def cmd_close_round(args):
+    target_xlsx = args.xlsx or MASTER_XLSX
+    summary = compute_close_round_plan(xlsx_path=target_xlsx, deload=args.deload)
+    print(f"=== 第 {summary['currentCycle']} 轮收官审查 -> 第 {summary['nextCycle']} 轮处方预览 ({'减载模式' if args.deload else '标准双渐进'}) ===")
+    if summary["incompleteDays"]:
+        print(f"[提示] 本轮尚待完成的训练日: {summary['incompleteDays']} (以下未练日暂保持原目标预览)")
+    for i, p in enumerate(summary["proposals"], 1):
+        w_str = f"  {p['warning']}" if p["warning"] else ""
+        print(f"{i:02d}. [{p['sheetName']}] {p['canonicalName']} | 本轮: {p['lastPerf']} (RIR:{p['rir']})")
+        print(f"    -> 下轮: {p['newF']}{w_str}")
+    if summary["warnings"]:
+        print("\n--- 科学护栏与预警汇总 ---")
+        for w in summary["warnings"]:
+            print(" •", w)
+
+    if not args.apply:
+        print("\n[DRY-RUN 预览完毕] 原 Excel 未做任何修改。确认无误后加 --apply (及 --push) 即可正式归档并开启下一轮。")
+        return
+
+    mirrors = [] if args.xlsx else MIRROR_XLSX_PATHS
+    res = apply_close_round(xlsx_path=target_xlsx, deload=args.deload, force=args.force, mirror_paths=mirrors)
+    print("\n[OK] 已完成自动备份、历史归档与新轮次初始化:")
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+
+    if args.push and not args.xlsx:
+        cfg = load_local_cfg()
+        new_plan = export_plan_from_excel(MASTER_XLSX)
+        write_plan_json(new_plan, PLAN_JSON_PATH)
+        empty_logs = {"schemaVersion": 1, "updatedAt": new_plan["generatedAt"], "sessions": {}, "cardioLogs": {}}
+        github_api(
+            "PATCH",
+            f"https://api.github.com/gists/{cfg['gistId']}",
+            cfg["token"],
+            {
+                "files": {
+                    "plan_state.json": {"content": json.dumps(new_plan, ensure_ascii=False, indent=2)},
+                    "workout_logs.json": {"content": json.dumps(empty_logs, ensure_ascii=False, indent=2)},
+                }
+            },
+        )
+        print(f"[OK] 已将第 {new_plan['cycle']} 轮全新处方推送至手机云端！")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Excel <-> Gym PWA Sync Bridge")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -801,6 +1161,13 @@ def main():
     p_pull.add_argument("--from-file", default="")
     p_pull.add_argument("--xlsx", default="")
 
+    p_close = sub.add_parser("close-round")
+    p_close.add_argument("--apply", action="store_true", help="真正执行备份、归档与清空开启下一轮（默认仅Dry-Run预览）")
+    p_close.add_argument("--deload", action="store_true", help="生成减载恢复轮处方")
+    p_close.add_argument("--force", action="store_true", help="即使有未完成日也强制归档")
+    p_close.add_argument("--push", action="store_true", help="归档后同步刷新私密Gist")
+    p_close.add_argument("--xlsx", default="", help="指定测试用xlsx路径")
+
     args = parser.parse_args()
     if args.cmd == "export":
         cmd_export(args)
@@ -812,6 +1179,8 @@ def main():
         cmd_push(args)
     elif args.cmd == "pull":
         cmd_pull(args)
+    elif args.cmd == "close-round":
+        cmd_close_round(args)
 
 
 if __name__ == "__main__":
