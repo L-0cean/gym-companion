@@ -87,12 +87,119 @@
       restWarmupSec: 60,
       restWorkSec: 120,
       holdTimerSec: null,
+      barWeight: null,
+      barLabel: null,
       flashCue: '控制离心节奏，全程无痛优先',
       myInsights: ['按目标 RIR 2–3 控制动作质量，不强行借力'],
       coreBiomechanics: ['保持核心稳定与关节中立位，出现刺痛立即停组'],
       quickTags: [],
       substitutes: []
     };
+  }
+
+  // Barbell / Smith Single-Side Plate Calculator
+  function calcPlateHint(weightVal, exInfo) {
+    if (!exInfo || !exInfo.barWeight) return '';
+    const total = parseNumericLevelOrWeight(weightVal, NaN);
+    if (!Number.isFinite(total) || total <= 0) return '';
+    const bar = exInfo.barWeight;
+    const barLbl = exInfo.barLabel || `空杆${bar}`;
+    if (total < bar) return `🔩 小于${barLbl}kg（可用固定小杠铃或哑铃）`;
+    if (total === bar) return `🔩 ${barLbl}kg（空杆不加片）`;
+    const perSide = Math.round(((total - bar) / 2) * 100) / 100;
+    const plates = [20, 15, 10, 5, 2.5, 1.25];
+    let rem = perSide;
+    const picked = [];
+    for (const p of plates) {
+      while (rem >= p - 1e-6) {
+        picked.push(p);
+        rem = Math.round((rem - p) * 100) / 100;
+      }
+    }
+    if (rem > 0.01) picked.push(`${rem}`);
+    return `🔩 ${barLbl} ＋ 单边 ${perSide}kg [${picked.join(' + ')}]`;
+  }
+
+  function activeIsCanonical(exId, block) {
+    return !exId || exId === block.canonicalName;
+  }
+
+  function getHistoryRecordFor(exId, block) {
+    if (block && activeIsCanonical(exId, block) && block.lastRecord) {
+      return block.lastRecord;
+    }
+    const histMap = (planState && planState.exerciseHistory) || {};
+    return histMap[exId] || null;
+  }
+
+  function formatLastRecordBanner(exId, block, exInfo) {
+    const rec = getHistoryRecordFor(exId, block);
+    if (rec && rec.summary) {
+      return `📊 上次实绩：${rec.dateLabel ? rec.dateLabel + ' · ' : ''}${rec.summary}`;
+    }
+    if (exInfo && exInfo.fallbackHint) {
+      return `📊 历史参考：${exInfo.fallbackHint}`;
+    }
+    return '';
+  }
+
+  function formatSubHistoryPreview(subId) {
+    const histMap = (planState && planState.exerciseHistory) || {};
+    const rec = histMap[subId];
+    if (rec && rec.summary) {
+      return `上次 (${rec.dateLabel})：${rec.summary}`;
+    }
+    const info = getExInfo(subId);
+    if (info && info.fallbackHint) return info.fallbackHint;
+    return '';
+  }
+
+  // ---------- Background Web Notification via Service Worker ----------
+  function updateNotifBtnVisibility() {
+    const btn = document.getElementById('btnEnableNotif');
+    if (!btn) return;
+    if ('Notification' in window && Notification.permission === 'default') {
+      btn.classList.remove('hidden');
+    } else {
+      btn.classList.add('hidden');
+    }
+  }
+
+  async function ensureNotificationPermission(explicitClick = false) {
+    if (!('Notification' in window)) return false;
+    if (Notification.permission === 'granted') return true;
+    if (Notification.permission === 'denied') {
+      if (explicitClick) showToast('浏览器通知权限已关闭，可在手机系统/浏览器设置里开启');
+      return false;
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      updateNotifBtnVisibility();
+      if (perm === 'granted' && explicitClick) {
+        showToast('🔔 已开启切后台到点横幅通知！');
+      }
+      return perm === 'granted';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function scheduleSwNotification(delayMs, title, body) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({
+        type: 'SCHEDULE_TIMER_NOTIFICATION',
+        delayMs,
+        title,
+        body
+      });
+    }
+  }
+
+  function cancelSwNotification() {
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'CANCEL_TIMER_NOTIFICATION' });
+    }
   }
 
   // ---------- Audio, Vibration & WakeLock ----------
@@ -140,6 +247,13 @@
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
+      cancelSwNotification();
+      if (timerState.active) {
+        const rem = timerState.endTimeMs - Date.now();
+        if (rem > 500) {
+          scheduleSwNotification(rem, '⚡ 计时到点！', `${timerState.label} 已结束，准备下一组`);
+        }
+      }
       if (timerState.active || uiState.stopwatchRunning) requestWakeLock();
       if (timerState.active) tickTimer();
       updateStopwatchDisplay();
@@ -228,6 +342,9 @@
       };
     }
     const sess = logsState.sessions[key];
+    if (!Array.isArray(sess.blockOrder) || sess.blockOrder.length !== dayObj.exercises.length) {
+      sess.blockOrder = dayObj.exercises.map((b) => b.blockId);
+    }
 
     // Hydrate from Excel snapshot for rows not yet touched locally
     dayObj.exercises.forEach((block) => {
@@ -274,6 +391,27 @@
     });
 
     return sess;
+  }
+
+  function getOrderedBlocks(dayObj, sess) {
+    const map = {};
+    dayObj.exercises.forEach((b) => { map[b.blockId] = b; });
+    const ordered = [];
+    (sess.blockOrder || []).forEach((id) => {
+      if (map[id]) {
+        ordered.push(map[id]);
+        delete map[id];
+      }
+    });
+    dayObj.exercises.forEach((b) => {
+      if (map[b.blockId]) ordered.push(b);
+    });
+    return ordered;
+  }
+
+  function isDefaultBlockOrder(dayObj, sess) {
+    if (!sess.blockOrder) return true;
+    return dayObj.exercises.every((b, i) => sess.blockOrder[i] === b.blockId);
   }
 
   function parseNumericLevelOrWeight(val, fallback = 0) {
@@ -388,6 +526,7 @@
       endTimeMs: Date.now() + seconds * 1000,
       onCompleteHold: null
     };
+    scheduleSwNotification(seconds * 1000, '⚡ 休息结束！', `${timerState.label} 已到点，准备下一组`);
     requestWakeLock();
     renderTimerDock();
     timerIntervalId = setInterval(tickTimer, 200);
@@ -406,6 +545,7 @@
       holdTitle: exTitle,
       onCompleteHold: onDoneCallback
     };
+    scheduleSwNotification((3 + holdSec) * 1000, '🔥 支撑到点！', `${exTitle} ${holdSec}秒已完成`);
     vibrate(40);
     requestWakeLock();
     renderTimerDock();
@@ -416,15 +556,18 @@
     if (!timerState.active) return;
     timerState.endTimeMs += deltaSec * 1000;
     timerState.totalSec = Math.max(timerState.totalSec, Math.ceil((timerState.endTimeMs - Date.now()) / 1000));
-    if (timerState.endTimeMs <= Date.now()) {
+    const remMs = timerState.endTimeMs - Date.now();
+    if (remMs <= 0) {
       stopTimer(false);
     } else {
+      scheduleSwNotification(remMs, '⚡ 休息结束！', `${timerState.label} 已到点，准备下一组`);
       tickTimer();
     }
   }
 
   function stopTimer(playAlert = false) {
     clearInterval(timerIntervalId);
+    cancelSwNotification();
     const finishedMode = timerState.mode;
     const cb = timerState.onCompleteHold;
     timerState.active = false;
@@ -668,14 +811,14 @@
   }
 
   function computeActiveCardFocus(dayObj, sess) {
-    // Expand the first exercise card that still has uncompleted formal sets
-    for (const block of dayObj.exercises) {
+    const ordered = getOrderedBlocks(dayObj, sess);
+    for (const block of ordered) {
       const formal = block.sets.filter((s) => s.setType === '正式');
       const target = formal.length > 0 ? formal : block.sets;
       const allDone = target.every((s) => sess.rows[String(s.row)] && sess.rows[String(s.row)].done);
       if (!allDone) return block.blockId;
     }
-    return dayObj.exercises[0] ? dayObj.exercises[0].blockId : null;
+    return ordered[0] ? ordered[0].blockId : null;
   }
 
   function renderTabs() {
@@ -837,11 +980,15 @@
       });
     });
     const pct = formalTotal > 0 ? Math.round((formalDone / formalTotal) * 100) : 0;
+    const orderChanged = !isDefaultBlockOrder(dayObj, sess);
 
     banner.innerHTML = `
       <div class="day-banner-top">
         <h1>${esc(dayObj.title)}</h1>
-        <span class="day-progress-text">正式组 ${formalDone} / ${formalTotal}</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${orderChanged ? `<button class="reset-order-link" id="btnResetOrder">↺ 恢复原顺序</button>` : ''}
+          <span class="day-progress-text">正式组 ${formalDone} / ${formalTotal}</span>
+        </div>
       </div>
       <div class="progress-bar-outer">
         <div class="progress-bar-inner" style="width:${pct}%"></div>
@@ -860,11 +1007,23 @@
       saveUiState();
       renderWorkoutDay(dayObj);
     });
+    const resetOrderBtn = document.getElementById('btnResetOrder');
+    if (resetOrderBtn) {
+      resetOrderBtn.addEventListener('click', () => {
+        sess.blockOrder = dayObj.exercises.map((b) => b.blockId);
+        uiState.expandedCards = {};
+        saveLogs(false);
+        saveUiState();
+        showToast('↺ 已恢复默认动作顺序');
+        renderWorkoutDay(dayObj);
+      });
+    }
 
+    const orderedBlocks = getOrderedBlocks(dayObj, sess);
     const autoFocusId = computeActiveCardFocus(dayObj, sess);
 
     let cardsHtml = '';
-    dayObj.exercises.forEach((block, idx) => {
+    orderedBlocks.forEach((block, idx) => {
       const bState = sess.blocks[block.blockId];
       const activeId = bState.activeExerciseId || block.canonicalName;
       const isSwapped = activeId !== block.canonicalName;
@@ -934,9 +1093,16 @@
                 ${block.modeBadge ? `<span class="mode-badge ${modeClass}">${esc(block.modeBadge)}</span>` : ''}
                 <span>${esc(isSwapped ? `原计划：${block.canonicalName}｜已切换为 ${exInfo.shortName}（按目标 RIR ${block.targetRir} 控制）` : block.prescription)}</span>
               </div>
+              ${formatLastRecordBanner(activeId, block, exInfo) ? `<div class="rx-last-record">${esc(formatLastRecordBanner(activeId, block, exInfo))}</div>` : ''}
               <div class="rx-meta">
-                <span>🎯 目标 RIR：${esc(block.targetRir)}</span>
-                <span>⏱ 建议休息：${esc(block.restHint)}（默认 ${exInfo.restWorkSec}s）</span>
+                <div class="rx-meta-left">
+                  <span>🎯 RIR ${esc(block.targetRir)}</span>
+                  <span>⏱ 休 ${exInfo.restWorkSec}s</span>
+                </div>
+                <div class="reorder-btns">
+                  ${idx > 0 ? `<button class="reorder-btn" data-action="move-card" data-block="${esc(block.blockId)}" data-dir="-1" title="上移此动作">↑ 上移</button>` : ''}
+                  ${idx < orderedBlocks.length - 1 ? `<button class="reorder-btn" data-action="move-card" data-block="${esc(block.blockId)}" data-dir="1" title="器械排队时暂跳排后">↓ 暂后移</button>` : ''}
+                </div>
               </div>
             </div>
 
@@ -970,15 +1136,18 @@
                     </div>
                   </button>
                 ` : ''}
-                ${subsList.map((sub) => `
+                ${subsList.map((sub) => {
+                  const subHistLine = formatSubHistoryPreview(sub.id);
+                  return `
                   <button class="sub-option-btn ${activeId === sub.id ? 'selected' : ''}" data-action="pick-sub" data-block="${esc(block.blockId)}" data-subid="${esc(sub.id)}" data-subtag="${esc(sub.tagValue)}">
                     <div>
                       <div class="sub-opt-name">${esc(sub.label)}</div>
-                      <div class="sub-opt-reason">${esc(sub.reason)}</div>
+                      <div class="sub-opt-reason">${esc(sub.reason)}${subHistLine ? ' · ' + esc(subHistLine) : ''}</div>
                     </div>
                     <span>切换 →</span>
                   </button>
-                `).join('')}
+                `;
+                }).join('')}
               </div>
             </div>
 
@@ -1105,11 +1274,16 @@
       `;
     }
 
+    const plateLine = uType === 'kg' ? calcPlateHint(rState.k ?? s.defaultWeight, exInfo) : '';
+
     return `
-      <div class="set-row ${isWarm ? 'set-warmup' : ''} ${rState.done ? 'set-done' : ''}" data-row="${s.row}">
-        <div class="set-label">${esc(labelText)}</div>
-        <div class="set-inputs">${inputsHtml}</div>
-        <button class="check-btn" data-action="toggle-done" data-block="${esc(block.blockId)}" data-row="${s.row}" aria-label="完成本组">✓</button>
+      <div class="set-block ${isWarm ? 'set-warmup' : ''} ${rState.done ? 'set-done' : ''}" data-row="${s.row}">
+        <div class="set-row">
+          <div class="set-label">${esc(labelText)}</div>
+          <div class="set-inputs">${inputsHtml}</div>
+          <button class="check-btn" data-action="toggle-done" data-block="${esc(block.blockId)}" data-row="${s.row}" aria-label="完成本组">✓</button>
+        </div>
+        ${plateLine ? `<div class="plate-hint">${esc(plateLine)}</div>` : ''}
       </div>
     `;
   }
@@ -1155,18 +1329,94 @@
           saveUiState();
           renderWorkoutDay(dayObj);
         });
+      } else if (action === 'move-card') {
+        el.addEventListener('click', () => {
+          const dir = parseInt(el.getAttribute('data-dir'), 10);
+          const order = sess.blockOrder || dayObj.exercises.map((b) => b.blockId);
+          const curIdx = order.indexOf(blockId);
+          const nextIdx = curIdx + dir;
+          if (curIdx >= 0 && nextIdx >= 0 && nextIdx < order.length) {
+            const tmp = order[curIdx];
+            order[curIdx] = order[nextIdx];
+            order[nextIdx] = tmp;
+            sess.blockOrder = order;
+            if (dir > 0) {
+              // Moving crowded machine down: collapse it and focus the new upper card
+              uiState.expandedCards[blockId] = false;
+              uiState.expandedCards[order[curIdx]] = true;
+            }
+            saveLogs(false);
+            saveUiState();
+            showToast(dir > 0 ? '↓ 已暂移到下一项之后（不影响 Excel 行号）' : '↑ 已上移此动作');
+            renderWorkoutDay(dayObj);
+          }
+        });
       } else if (action === 'pick-sub') {
         el.addEventListener('click', () => {
           const subId = el.getAttribute('data-subid');
           const subTag = el.getAttribute('data-subtag');
+          const wasCanonical = activeIsCanonical(bState.activeExerciseId, block);
+
+          // Save canonical draft before first swap away
+          if (wasCanonical && subId !== block.canonicalName) {
+            bState.canonicalDraft = {};
+            block.sets.forEach((s) => {
+              const r = sess.rows[String(s.row)];
+              if (r && !r.done) {
+                bState.canonicalDraft[String(s.row)] = { k: r.k, l: r.l };
+              }
+            });
+          }
+
           bState.activeExerciseId = subId;
           bState.versionTag = subTag || '';
+
+          // Auto-switch uncompleted set weights/reps to substitute's last history or fallback!
+          if (subId === block.canonicalName && bState.canonicalDraft) {
+            block.sets.forEach((s) => {
+              const r = sess.rows[String(s.row)];
+              const saved = bState.canonicalDraft[String(s.row)];
+              if (r && !r.done && saved) {
+                r.k = saved.k;
+                r.l = saved.l;
+              }
+            });
+          } else if (subId !== block.canonicalName) {
+            const subInfo = getExInfo(subId);
+            const subHist = ((planState && planState.exerciseHistory) || {})[subId];
+            const targetW = (subHist && subHist.lastWeight !== null && subHist.lastWeight !== undefined)
+              ? subHist.lastWeight
+              : (subInfo.fallbackWeight !== undefined ? subInfo.fallbackWeight : 15);
+            const targetR = (subHist && subHist.lastReps !== null && subHist.lastReps !== undefined)
+              ? subHist.lastReps
+              : (subInfo.fallbackReps || 10);
+
+            block.sets.forEach((s) => {
+              const r = sess.rows[String(s.row)];
+              if (!r || r.done) return;
+              const isWarm = s.setType === '热身' || s.setType === '轻试';
+              if (subInfo.unitType === 'sec') {
+                r.k = null;
+                r.l = subInfo.holdTimerSec || targetR || 35;
+              } else if (subInfo.unitType === 'bodyweight') {
+                r.k = '自重';
+                r.l = targetR;
+              } else if (isWarm && typeof targetW === 'number') {
+                r.k = Math.max(2, Math.round((targetW * 0.5) / 2) * 2);
+                r.l = 8;
+              } else {
+                r.k = targetW;
+                r.l = targetR;
+              }
+            });
+          }
+
           uiState.openSwaps[blockId] = false;
           uiState.openGuides[blockId] = true; // Auto-show the new exercise's guide!
           syncBlockMetaToRows(dayObj, block, sess);
           saveLogs(true);
           saveUiState();
-          showToast(subTag ? `⇄ 已切换为：${subId}` : `↩ 已恢复原计划：${subId}`);
+          showToast(subTag ? `⇄ 已切换为 ${subId}（已载入对应参考重量）` : `↩ 已恢复原计划：${subId}`);
           renderWorkoutDay(dayObj);
         });
       } else if (action === 'toggle-tag') {
@@ -1249,6 +1499,9 @@
             sess.date = sess.date || todayStr();
             vibrate(25);
             startStopwatchIfNeeded();
+            if ('Notification' in window && Notification.permission === 'default') {
+              ensureNotificationPermission(false);
+            }
 
             // Auto-collapse card if this was the final working set of the card
             const workSets = block.sets.filter((s) => s.setType !== '热身' && s.setType !== '轻试');
@@ -1361,6 +1614,11 @@
     document.getElementById('btnTimerPlus').addEventListener('click', () => adjustTimer(30));
     document.getElementById('btnTimerSkip').addEventListener('click', () => stopTimer(false));
     document.getElementById('sessionStopwatch').addEventListener('click', toggleStopwatch);
+    updateNotifBtnVisibility();
+    const btnNotif = document.getElementById('btnEnableNotif');
+    if (btnNotif) {
+      btnNotif.addEventListener('click', () => ensureNotificationPermission(true));
+    }
     document.getElementById('btnRefreshCloud').addEventListener('click', async () => {
       if ('serviceWorker' in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();

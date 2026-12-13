@@ -1,8 +1,214 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "cycle": 5,
-  "generatedAt": "2026-12-13T21:15:34+08:00",
+  "generatedAt": "2026-12-13T21:37:59+08:00",
   "recommendedDay": "3 上肢B",
+  "exerciseHistory": {
+    "杠铃卧推": {
+      "dateLabel": "第5轮 1 上肢A",
+      "summary": "45 kg × 6 / 6 / 6",
+      "lastWeight": 45,
+      "lastReps": 6
+    },
+    "高位下拉（中立／宽握）": {
+      "dateLabel": "第5轮 1 上肢A",
+      "summary": "靠里的机器35 / 35 / 35 × 12 / 12 / 12",
+      "lastWeight": 35,
+      "lastReps": 12
+    },
+    "高位下拉／辅助引体（二选一）": {
+      "dateLabel": "第5轮 1 上肢A",
+      "summary": "靠里的机器35 / 35 / 35 × 12 / 12 / 12",
+      "lastWeight": 35,
+      "lastReps": 12
+    },
+    "绳索三头下压（双手绳索）": {
+      "dateLabel": "第5轮 1 上肢A",
+      "summary": "20 kg × 15 / 15",
+      "lastWeight": 20,
+      "lastReps": 15
+    },
+    "Pallof Press": {
+      "dateLabel": "周一 上肢A",
+      "summary": "黄色75磅弹力带，稍微拉伸，不确定力有多少，但应该不算大",
+      "lastWeight": 75,
+      "lastReps": null
+    },
+    "杠铃深蹲": {
+      "dateLabel": "第5轮 2 下肢A",
+      "summary": "57.5 kg × 6 / 6 / 7",
+      "lastWeight": 57.5,
+      "lastReps": 6
+    },
+    "倒蹬腿举机": {
+      "dateLabel": "周二 下肢A",
+      "summary": "50.0 × 10.0",
+      "lastWeight": 50,
+      "lastReps": 10
+    },
+    "保加利亚分腿蹲": {
+      "dateLabel": "周二 下肢A",
+      "summary": "负重5kg × 8.0",
+      "lastWeight": 5,
+      "lastReps": 8
+    },
+    "下斜板卷腹": {
+      "dateLabel": "第5轮 2 下肢A",
+      "summary": "5格 × 15 / 15",
+      "lastWeight": "5格",
+      "lastReps": 15
+    },
+    "平板支撑": {
+      "dateLabel": "第5轮 2 下肢A",
+      "summary": "40秒",
+      "lastWeight": null,
+      "lastReps": 40
+    },
+    "前置中立握双哑铃推举": {
+      "dateLabel": "10-19 第2周周一",
+      "summary": "单手4 × 14",
+      "lastWeight": 4,
+      "lastReps": 14
+    },
+    "胸托划船": {
+      "dateLabel": "第5轮 1 上肢A",
+      "summary": "40 kg × 12 / 12 / 12",
+      "lastWeight": 40,
+      "lastReps": 12
+    },
+    "哑铃锤式弯举": {
+      "dateLabel": "12-07 上肢B(轮4)",
+      "summary": "每手 10 kg × 8",
+      "lastWeight": 10,
+      "lastReps": 8
+    },
+    "哑铃侧平举": {
+      "dateLabel": "第5轮 1 上肢A",
+      "summary": "6kg × 15 / 15 / 15",
+      "lastWeight": "6kg",
+      "lastReps": 15
+    },
+    "器械推胸（私教版）": {
+      "dateLabel": "12-07 上肢B(轮4)",
+      "summary": "40 kg × 12 / 12",
+      "lastWeight": 40,
+      "lastReps": 12
+    },
+    "史密斯机上斜卧推": {
+      "dateLabel": "11-03 胸二头私教",
+      "summary": "约25–30 kg？（教练辅助） × 5×12",
+      "lastWeight": 30,
+      "lastReps": 5
+    },
+    "俯卧撑（可选）": {
+      "dateLabel": "12-07 上肢B(轮4)",
+      "summary": "自重 × 10 / 10",
+      "lastWeight": "自重",
+      "lastReps": 10
+    },
+    "普通哑铃弯举": {
+      "dateLabel": "第5轮 1 上肢A",
+      "summary": "10kg / 10 × 8 / 8",
+      "lastWeight": 10,
+      "lastReps": 8
+    },
+    "原地分腿蹲（私教版）": {
+      "dateLabel": "第5轮 2 下肢A",
+      "summary": "12 kg × 10 / 10",
+      "lastWeight": 12,
+      "lastReps": 10
+    },
+    "俯卧腿弯举": {
+      "dateLabel": "第5轮 2 下肢A",
+      "summary": "37.5 kg × 12 / 12",
+      "lastWeight": 37.5,
+      "lastReps": 12
+    },
+    "单手哑铃垫片单腿提踵": {
+      "dateLabel": "11-14 下肢A",
+      "summary": "单手 6 kg × 15 / 15 次/腿",
+      "lastWeight": 6,
+      "lastReps": 15
+    },
+    "器械肩推（私教版）": {
+      "dateLabel": "12-07 上肢B(轮4)",
+      "summary": "20 kg × 12 / 12 / 10",
+      "lastWeight": 20,
+      "lastReps": 12
+    },
+    "绳索水平划船（私教版）": {
+      "dateLabel": "12-07 上肢B(轮4)",
+      "summary": "35 kg × 12 / 12 / 12",
+      "lastWeight": 35,
+      "lastReps": 12
+    },
+    "哑铃反向飞鸟": {
+      "dateLabel": "12-07 上肢B(轮4)",
+      "summary": "每手 6 kg × 12 / 12 / 12",
+      "lastWeight": 6,
+      "lastReps": 12
+    },
+    "杠铃罗马尼亚硬拉": {
+      "dateLabel": "12-08 下肢B(轮4)",
+      "summary": "55 kg × 6 / 9 / 9",
+      "lastWeight": 55,
+      "lastReps": 6
+    },
+    "股四头辅助（三选一）": {
+      "dateLabel": "12-08 下肢B(轮4)",
+      "summary": "哈克 70 kg × 10 / 10",
+      "lastWeight": 70,
+      "lastReps": 10
+    },
+    "哈克深蹲": {
+      "dateLabel": "12-08 下肢B(轮4)",
+      "summary": "哈克 70 kg × 10 / 10",
+      "lastWeight": 70,
+      "lastReps": 10
+    },
+    "腿举机提踵": {
+      "dateLabel": "11-19 下肢B",
+      "summary": "40kg / 50kg × 15 / 15",
+      "lastWeight": 40,
+      "lastReps": 15
+    },
+    "前臂支撑罗马椅举膝": {
+      "dateLabel": "12-08 下肢B(轮4)",
+      "summary": "自重 × 15 / 15 / 15",
+      "lastWeight": "自重",
+      "lastReps": 15
+    },
+    "侧平板支撑": {
+      "dateLabel": "12-08 下肢B(轮4)",
+      "summary": "自重 × 40秒 / 40秒",
+      "lastWeight": "自重",
+      "lastReps": 40
+    },
+    "史密斯机单腿提踵（垫高）／替代提踵": {
+      "dateLabel": "第5轮 2 下肢A",
+      "summary": "30 kg × 15 / 15",
+      "lastWeight": 30,
+      "lastReps": 15
+    },
+    "坐姿腿弯举": {
+      "dateLabel": "11-29 下肢A(轮3)",
+      "summary": "25 / 27.5 kg × 12 / 12",
+      "lastWeight": 27.5,
+      "lastReps": 12
+    },
+    "死虫式（手臂身侧）": {
+      "dateLabel": "12-07 上肢B(轮4)",
+      "summary": "自重 × 每侧 10",
+      "lastWeight": "自重",
+      "lastReps": 10
+    },
+    "辅助引体向上": {
+      "dateLabel": "12-08 下肢B(轮4)",
+      "summary": "40 kg助力 × 几个（未记具体数）",
+      "lastWeight": 40,
+      "lastReps": null
+    }
+  },
   "days": [
     {
       "id": "1 上肢A",
@@ -112,7 +318,13 @@
               "excelN": "突然有点找不到感觉",
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-04 上肢A(轮4)",
+            "summary": "42.5 kg × 6 / 6 / 6",
+            "lastWeight": 42.5,
+            "lastReps": 6
+          }
         },
         {
           "blockId": "1 上肢A__胸托划船__14",
@@ -167,7 +379,13 @@
               "excelN": "最后几个开始觉得费力",
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-04 上肢A(轮4)",
+            "summary": "35 kg × 12 / 12 / 12",
+            "lastWeight": 35,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "1 上肢A__哑铃侧平举__17",
@@ -236,7 +454,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-04 上肢A(轮4)",
+            "summary": "6kg × 12 / 12 / 12",
+            "lastWeight": 6,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "1 上肢A__高位下拉（中立／宽握）__21",
@@ -291,7 +515,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-07 上肢B(轮4)",
+            "summary": "35 kg × 12 / 12 / 12",
+            "lastWeight": 35,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "1 上肢A__绳索三头下压（双手绳索）__24",
@@ -332,7 +562,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-04 上肢A(轮4)",
+            "summary": "20 kg × 12 / 12",
+            "lastWeight": 20,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "1 上肢A__普通哑铃弯举__26",
@@ -373,7 +609,13 @@
               "excelN": "不过这几次我都是双手一起做的，可能也是原因？单手轮流和双手一起，哪个好？",
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-04 上肢A(轮4)",
+            "summary": "每手 8 kg × 12 / 12",
+            "lastWeight": 8,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "1 上肢A__Pallof Press__28",
@@ -400,7 +642,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "周一 上肢A",
+            "summary": "黄色75磅弹力带，稍微拉伸，不确定力有多少，但应该不算大",
+            "lastWeight": 75,
+            "lastReps": null
+          }
         }
       ]
     },
@@ -512,7 +760,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-05 下肢A(轮4)",
+            "summary": "55 kg × 6 / 6 / 6",
+            "lastWeight": 55,
+            "lastReps": 6
+          }
         },
         {
           "blockId": "2 下肢A__原地分腿蹲（私教版）__14",
@@ -553,7 +807,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-05 下肢A(轮4)",
+            "summary": "每手 10 kg × 12 / 10 次/腿",
+            "lastWeight": 10,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "2 下肢A__俯卧腿弯举__16",
@@ -594,7 +854,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-08 下肢B(轮4)",
+            "summary": "32.5 kg × 12 / 12",
+            "lastWeight": 32.5,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "2 下肢A__史密斯机单腿提踵（垫高）／替代提踵__18",
@@ -635,7 +901,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-08 下肢B(轮4)",
+            "summary": "27.5 kg（空杆+7.5kg） × 15 / 15 次/腿",
+            "lastWeight": 27.5,
+            "lastReps": 15
+          }
         },
         {
           "blockId": "2 下肢A__下斜板卷腹__20",
@@ -690,7 +962,13 @@
               "excelN": "补记：第3组已完成，忘记记录具体次数",
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-05 下肢A(轮4)",
+            "summary": "自重（坡度4格） × 15 / 15",
+            "lastWeight": "4格",
+            "lastReps": 15
+          }
         },
         {
           "blockId": "2 下肢A__平板支撑__23",
@@ -731,7 +1009,13 @@
               "excelN": "这里有个疑问，之前探讨过，我一开始喜欢尽可能保持后背一条直线 但是私教建议我，稍微顶一点屁股，类似于旋转了盆骨和腹部的感觉，这样做感觉腹部压力明显更大，会更有效果么？",
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-05 下肢A(轮4)",
+            "summary": "自重 × 45秒 / 45秒",
+            "lastWeight": "自重",
+            "lastReps": 45
+          }
         }
       ]
     },
@@ -815,7 +1099,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-07 上肢B(轮4)",
+            "summary": "20 kg × 12 / 12 / 10",
+            "lastWeight": 20,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "3 上肢B__绳索水平划船（私教版）__12",
@@ -870,7 +1160,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-07 上肢B(轮4)",
+            "summary": "35 kg × 12 / 12 / 12",
+            "lastWeight": 35,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "3 上肢B__器械推胸（私教版）__15",
@@ -911,7 +1207,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-07 上肢B(轮4)",
+            "summary": "40 kg × 12 / 12",
+            "lastWeight": 40,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "3 上肢B__高位下拉／辅助引体（二选一）__17",
@@ -966,7 +1268,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "第5轮 1 上肢A",
+            "summary": "靠里的机器35 / 35 / 35 × 12 / 12 / 12",
+            "lastWeight": 35,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "3 上肢B__哑铃反向飞鸟__20",
@@ -1035,7 +1343,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-07 上肢B(轮4)",
+            "summary": "每手 6 kg × 12 / 12 / 12",
+            "lastWeight": 6,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "3 上肢B__哑铃锤式弯举__24",
@@ -1062,7 +1376,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-07 上肢B(轮4)",
+            "summary": "每手 10 kg × 8",
+            "lastWeight": 10,
+            "lastReps": 8
+          }
         },
         {
           "blockId": "3 上肢B__死虫式（手臂身侧）__25",
@@ -1089,7 +1409,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-07 上肢B(轮4)",
+            "summary": "自重 × 每侧 10",
+            "lastWeight": "自重",
+            "lastReps": 10
+          }
         },
         {
           "blockId": "3 上肢B__俯卧撑（可选）__26",
@@ -1130,7 +1456,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-07 上肢B(轮4)",
+            "summary": "自重 × 10 / 10",
+            "lastWeight": "自重",
+            "lastReps": 10
+          }
         }
       ]
     },
@@ -1242,7 +1574,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-08 下肢B(轮4)",
+            "summary": "55 kg × 6 / 9 / 9",
+            "lastWeight": 55,
+            "lastReps": 6
+          }
         },
         {
           "blockId": "4 下肢B__股四头辅助（三选一）__14",
@@ -1283,7 +1621,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-08 下肢B(轮4)",
+            "summary": "哈克 70 kg × 10 / 10",
+            "lastWeight": 70,
+            "lastReps": 10
+          }
         },
         {
           "blockId": "4 下肢B__俯卧腿弯举__16",
@@ -1324,7 +1668,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "第5轮 2 下肢A",
+            "summary": "37.5 kg × 12 / 12",
+            "lastWeight": 37.5,
+            "lastReps": 12
+          }
         },
         {
           "blockId": "4 下肢B__史密斯机单腿提踵（垫高）／替代提踵__18",
@@ -1365,7 +1715,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "第5轮 2 下肢A",
+            "summary": "30 kg × 15 / 15",
+            "lastWeight": 30,
+            "lastReps": 15
+          }
         },
         {
           "blockId": "4 下肢B__前臂支撑罗马椅举膝__20",
@@ -1420,7 +1776,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-08 下肢B(轮4)",
+            "summary": "自重 × 15 / 15 / 15",
+            "lastWeight": "自重",
+            "lastReps": 15
+          }
         },
         {
           "blockId": "4 下肢B__侧平板支撑__23",
@@ -1461,7 +1823,13 @@
               "excelN": null,
               "excelP": null
             }
-          ]
+          ],
+          "lastRecord": {
+            "dateLabel": "12-08 下肢B(轮4)",
+            "summary": "自重 × 40秒 / 40秒",
+            "lastWeight": "自重",
+            "lastReps": 40
+          }
         }
       ]
     }

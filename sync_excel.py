@@ -38,6 +38,138 @@ LOCAL_CFG_PATH = os.path.join(APP_DIR, "sync_config.local.json")
 WORKOUT_SHEETS = ["1 上肢A", "2 下肢A", "3 上肢B", "4 下肢B"]
 VALID_SET_TYPES = {"热身", "轻试", "正式", "可选"}
 
+# Maps historical 历史训练实录 exercise titles -> canonical EXERCISES_DB keys
+HISTORY_NAME_ALIASES = {
+    "杠铃卧推": ["杠铃卧推"],
+    "胸托划船": ["胸托划船"],
+    "哑铃侧平举": ["哑铃侧平举"],
+    "哑铃侧平举（调至划船后）": ["哑铃侧平举"],
+    "高位下拉": ["高位下拉（中立／宽握）", "高位下拉／辅助引体（二选一）"],
+    "高位下拉（宽握正握）": ["高位下拉（中立／宽握）", "高位下拉／辅助引体（二选一）"],
+    "高位下拉（二选一）": ["高位下拉／辅助引体（二选一）", "高位下拉（中立／宽握）"],
+    "高位下拉（中立握／宽握）": ["高位下拉（中立／宽握）", "高位下拉／辅助引体（二选一）"],
+    "中立握高位下拉": ["高位下拉（中立／宽握）", "高位下拉／辅助引体（二选一）"],
+    "辅助引体向上（额外试做）": ["辅助引体向上"],
+    "绳索三头下压": ["绳索三头下压（双手绳索）"],
+    "普通哑铃弯举": ["普通哑铃弯举"],
+    "Pallof Press 抗旋转": ["Pallof Press"],
+    "杠铃深蹲": ["杠铃深蹲"],
+    "原地分腿蹲": ["原地分腿蹲（私教版）"],
+    "原地分腿蹲（私教版）": ["原地分腿蹲（私教版）"],
+    "保加利亚分腿蹲": ["保加利亚分腿蹲"],
+    "俯卧腿弯举": ["俯卧腿弯举"],
+    "腿弯举": ["俯卧腿弯举"],
+    "坐姿腿弯举（机器替代）": ["坐姿腿弯举"],
+    "史密斯机单腿提踵（垫高）": ["史密斯机单腿提踵（垫高）／替代提踵"],
+    "哑铃单腿提踵（平地）": ["单手哑铃垫片单腿提踵"],
+    "提踵（腿举机双腿）": ["腿举机提踵"],
+    "下斜板卷腹": ["下斜板卷腹"],
+    "下斜板卷腹（前2组）": ["下斜板卷腹"],
+    "平板支撑": ["平板支撑"],
+    "器械肩推（私教版）": ["器械肩推（私教版）"],
+    "前置中立握推举（圆筒／哑铃）": ["前置中立握双哑铃推举"],
+    "中立握轻哑铃肩推": ["前置中立握双哑铃推举"],
+    "绳索水平划船（私教版）": ["绳索水平划船（私教版）"],
+    "器械推胸（私教版）": ["器械推胸（私教版）"],
+    "器械推胸": ["器械推胸（私教版）"],
+    "史密斯机上斜卧推": ["史密斯机上斜卧推"],
+    "哑铃反向飞鸟": ["哑铃反向飞鸟"],
+    "哑铃锤式弯举": ["哑铃锤式弯举"],
+    "死虫式（手臂身侧）": ["死虫式（手臂身侧）"],
+    "俯卧撑（可选）": ["俯卧撑（可选）"],
+    "俯卧撑": ["俯卧撑（可选）"],
+    "杠铃罗马尼亚硬拉": ["杠铃罗马尼亚硬拉"],
+    "股四头辅助（哈克深蹲）": ["股四头辅助（三选一）", "哈克深蹲"],
+    "腿举机": ["倒蹬腿举机"],
+    "前臂支撑罗马椅举膝": ["前臂支撑罗马椅举膝"],
+    "侧平板支撑": ["侧平板支撑"],
+}
+
+
+def parse_last_numeric_weight(w_str: str):
+    s = str(w_str or "").strip()
+    if not s or "未" in s:
+        return None
+    m_lvl = re.search(r"(\d+)\s*格", s)
+    if m_lvl:
+        return f"{m_lvl.group(1)}格"
+    if "自重" in s and "kg" not in s.lower():
+        return "自重"
+    # Extract numbers before kg or plain numbers (take last working weight if e.g. '2kg试 / 6kg正式' or '25 / 27.5 kg')
+    if "正式" in s and "/" in s:
+        s = s.split("/")[-1]
+    m_tot = re.search(r"^(\d+(?:\.\d+)?)\s*kg", s, flags=re.IGNORECASE)
+    if m_tot:
+        return clean_num(float(m_tot.group(1)))
+    nums = re.findall(r"\d+(?:\.\d+)?", s)
+    if nums:
+        return clean_num(float(nums[-1]))
+    return None
+
+
+def parse_last_numeric_reps(r_str: str):
+    s = str(r_str or "").strip()
+    if not s or "未" in s:
+        return None
+    parts = [p.strip() for p in s.split("/") if p.strip()]
+    # Skip leading light trial count if 4 parts like '12 / 12 / 12 / 12'
+    target = parts[1] if len(parts) >= 4 else parts[0]
+    m = re.search(r"\d+", target)
+    return int(m.group(0)) if m else None
+
+
+def short_date_tag(raw_dt: str) -> str:
+    s = str(raw_dt or "").strip()
+    m = re.match(r"^202\d-(\d{2}-\d{2})｜?(.*)$", s)
+    if m:
+        tail = m.group(2).replace("自主", "").strip()
+        return f"{m.group(1)} {tail}".strip()
+    return s[:16]
+
+
+def extract_historical_records(wb) -> dict:
+    """Scan 历史训练实录 from top to bottom to get the latest archived record per exercise key."""
+    hist = {}
+    if "历史训练实录" not in wb.sheetnames:
+        return hist
+    ws = wb["历史训练实录"]
+    for r in range(5, ws.max_row + 1):
+        dt = ws.cell(r, 1).value
+        ex_raw = ws.cell(r, 3).value
+        st = str(ws.cell(r, 4).value or "").strip()
+        w_raw = ws.cell(r, 8).value
+        reps_raw = ws.cell(r, 9).value
+        status = str(ws.cell(r, 13).value or "").strip()
+        if not ex_raw or st in ("热身", "轻试") or status == "未填写":
+            continue
+        ex_key = str(ex_raw).strip()
+        targets = HISTORY_NAME_ALIASES.get(ex_key)
+        if not targets:
+            continue
+        w_str = str(w_raw or "").strip()
+        r_str = str(reps_raw or "").strip()
+        if (not w_str or "未" in w_str) and (not r_str or "未" in r_str):
+            continue
+        # Clean light-trial prefix if e.g. '2kg试 / 6kg正式' with 4 rep numbers
+        if "正式" in w_str and "/" in w_str:
+            w_disp = w_str.split("/")[-1].replace("正式", "").strip()
+            r_parts = [p.strip() for p in r_str.split("/")]
+            r_disp = " / ".join(r_parts[1:]) if len(r_parts) >= 4 else r_str
+        else:
+            w_disp = w_str
+            r_disp = r_str
+
+        summary = f"{w_disp} × {r_disp}".strip(" ×") if w_disp and r_disp else (w_disp or r_disp)
+        rec = {
+            "dateLabel": short_date_tag(dt),
+            "summary": summary,
+            "lastWeight": parse_last_numeric_weight(w_str),
+            "lastReps": parse_last_numeric_reps(r_str),
+        }
+        for t_id in targets:
+            hist[t_id] = rec
+    return hist
+
 
 def clean_num(v):
     if isinstance(v, float) and v.is_integer():
@@ -149,6 +281,8 @@ def parse_default_reps(ex_name: str, set_type: str, f_text: str, g_text: str) ->
 def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
     wb = openpyxl.load_workbook(xlsx_path, data_only=False)
     cycle = detect_cycle(wb)
+    archived_hist = extract_historical_records(wb)
+    live_hist = dict(archived_hist)
     days = []
 
     for sheet_name in WORKOUT_SHEETS:
@@ -249,6 +383,42 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
             )
 
         completed = formal_total > 0 and formal_done_in_excel >= max(1, formal_total // 2)
+
+        # Attach last performance snapshot to each block, then update live_hist if this sheet is already completed!
+        for blk in exercises:
+            cname = blk["canonicalName"]
+            # For an already-completed sheet in this cycle, show archived previous cycle record;
+            # for an upcoming sheet in this cycle, show live_hist (which includes earlier half-cycle breakthroughs!)
+            ref_rec = archived_hist.get(cname) if completed else live_hist.get(cname)
+            blk["lastRecord"] = ref_rec
+
+            if completed:
+                done_work = [
+                    s for s in blk["sets"]
+                    if s["setType"] in ("正式", "可选")
+                    and ((s["excelK"] is not None and str(s["excelK"]).strip() != "") or (s["excelL"] is not None and str(s["excelL"]).strip() != ""))
+                ]
+                if done_work:
+                    ks = [str(s["excelK"]) for s in done_work if s["excelK"] is not None and str(s["excelK"]).strip() != ""]
+                    ls = [str(s["excelL"]) for s in done_work if s["excelL"] is not None and str(s["excelL"]).strip() != ""]
+                    uniq_k = ks[0] if len(set(ks)) == 1 else (" / ".join(ks) if ks else "")
+                    if uniq_k and re.match(r"^\d+(\.\d+)?$", uniq_k):
+                        uniq_k = f"{uniq_k} kg"
+                    rep_join = " / ".join(ls) if ls else "已完成"
+                    ver = done_work[0].get("excelP") or ""
+                    sum_txt = f"{uniq_k} × {rep_join}".strip(" ×") if uniq_k else f"{rep_join}秒"
+                    if ver:
+                        sum_txt = f"{sum_txt} [{ver}]"
+                    new_rec = {
+                        "dateLabel": f"第{cycle}轮 {sheet_name}",
+                        "summary": sum_txt,
+                        "lastWeight": done_work[-1]["excelK"],
+                        "lastReps": done_work[0]["excelL"],
+                    }
+                    live_hist[cname] = new_rec
+                    if cname == "高位下拉（中立／宽握）":
+                        live_hist["高位下拉／辅助引体（二选一）"] = new_rec
+
         days.append(
             {
                 "id": sheet_name,
@@ -264,10 +434,11 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
     rec_day = next((d["id"] for d in days if not d["completedInExcel"]), WORKOUT_SHEETS[0])
 
     plan_obj = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "cycle": cycle,
         "generatedAt": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(timespec="seconds"),
         "recommendedDay": rec_day,
+        "exerciseHistory": live_hist,
         "days": days,
         "cardioTemplate": {
             "sheetName": "穿插 爬坡有氧",

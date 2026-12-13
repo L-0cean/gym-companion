@@ -1,14 +1,28 @@
-const CACHE_NAME = 'gym-companion-v2';
+const CACHE_NAME = 'gym-companion-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2',
-  './exercises_db.js?v=2',
-  './app.js?v=2',
+  './styles.css?v=3',
+  './exercises_db.js?v=3',
+  './app.js?v=3',
   './plan_state.json',
   './manifest.json',
   './icon.svg'
 ];
+
+let bgTimerId = null;
+let bgTimerResolve = null;
+
+function clearBgTimer() {
+  if (bgTimerId !== null) {
+    clearTimeout(bgTimerId);
+    bgTimerId = null;
+  }
+  if (bgTimerResolve) {
+    bgTimerResolve();
+    bgTimerResolve = null;
+  }
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -26,13 +40,58 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type === 'SCHEDULE_TIMER_NOTIFICATION') {
+    clearBgTimer();
+    const delayMs = Math.max(500, Number(data.delayMs) || 1000);
+    const keepAlive = new Promise((resolve) => {
+      bgTimerResolve = resolve;
+      bgTimerId = setTimeout(async () => {
+        bgTimerId = null;
+        bgTimerResolve = null;
+        try {
+          // Only pop system banner if app is in background / no focused visible window
+          const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+          const anyVisible = clientList.some((c) => c.visibilityState === 'visible' && c.focused);
+          if (!anyVisible && self.registration && self.registration.showNotification) {
+            await self.registration.showNotification(data.title || '⚡ 休息结束！', {
+              body: data.body || '准备开始下一组训练',
+              icon: './icon.svg',
+              badge: './icon.svg',
+              tag: 'gym-timer',
+              renotify: true,
+              vibrate: [220, 100, 220]
+            });
+          }
+        } catch (_) {}
+        resolve();
+      }, delayMs);
+    });
+    event.waitUntil(keepAlive);
+  } else if (data.type === 'CANCEL_TIMER_NOTIFICATION') {
+    clearBgTimer();
+    if (self.registration && self.registration.getNotifications) {
+      self.registration.getNotifications({ tag: 'gym-timer' }).then((list) => list.forEach((n) => n.close())).catch(() => {});
+    }
+  }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('./');
+    })
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // Never cache GitHub API calls
-  if (url.hostname === 'api.github.com') {
-    return;
-  }
-  // Network-first for plan_state.json and app files when online, instant fallback to cache when offline
+  if (url.hostname === 'api.github.com') return;
   event.respondWith(
     fetch(event.request)
       .then((res) => {
