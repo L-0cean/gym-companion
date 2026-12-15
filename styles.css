@@ -104,6 +104,24 @@ button, input, textarea {
   background: rgba(245, 158, 11, 0.12);
 }
 
+.stopwatch-reset-btn {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+}
+.stopwatch-reset-btn:active {
+  background: #334155;
+}
+
 .topbar-actions {
   display: flex;
   align-items: center;

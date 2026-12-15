@@ -531,14 +531,14 @@
     });
   }
 
-  // ---------- Stopwatch ----------
-  function startStopwatchIfNeeded() {
-    if (!uiState.stopwatchRunning) {
-      uiState.stopwatchRunning = true;
-      uiState.stopwatchStartMs = Date.now();
-      saveUiState();
-      requestWakeLock();
-    }
+  // ---------- Stopwatch (Manual start/pause/reset; auto-stops on finish sync) ----------
+  function resetStopwatch(silent = false) {
+    uiState.stopwatchAccumSec = 0;
+    uiState.stopwatchRunning = false;
+    uiState.stopwatchStartMs = null;
+    saveUiState();
+    updateStopwatchDisplay();
+    if (!silent) showToast('↺ 训练计时器已清零（已填记录不受影响）');
   }
 
   function toggleStopwatch() {
@@ -547,11 +547,13 @@
       uiState.stopwatchAccumSec += Math.max(0, elapsed);
       uiState.stopwatchRunning = false;
       uiState.stopwatchStartMs = null;
-      showToast('⏸ 训练计时已暂停（再次点击继续）');
+      showToast('⏸ 已暂停计时（点左侧继续，点 ↺ 清零）');
     } else {
+      const wasZero = (uiState.stopwatchAccumSec || 0) === 0;
       uiState.stopwatchRunning = true;
       uiState.stopwatchStartMs = Date.now();
-      showToast('▶ 训练计时继续');
+      requestWakeLock();
+      showToast(wasZero ? '▶ 开始本次训练计时！' : '▶ 继续训练计时');
     }
     saveUiState();
     updateStopwatchDisplay();
@@ -591,16 +593,27 @@
 
   function updateStopwatchDisplay() {
     const el = document.getElementById('sessionStopwatch');
+    const resetBtn = document.getElementById('btnResetStopwatch');
     if (!el) return;
     const sec = getTotalStopwatchSec();
     const remSec = estimateRemainingSecForCurrentDay();
     el.classList.remove('pace-warn');
 
+    // Auto-clear stale running stopwatch if forgotten > 3 hours
+    if (uiState.stopwatchRunning && sec > 3 * 3600) {
+      resetStopwatch(true);
+      return;
+    }
+
+    if (resetBtn) {
+      resetBtn.classList.toggle('hidden', sec === 0 && !uiState.stopwatchRunning);
+    }
+
     if (sec === 0 && !uiState.stopwatchRunning) {
       if (remSec > 0) {
-        el.textContent = `⏱ 预计 ~${Math.round(remSec / 60)}m`;
+        el.textContent = `▶ 开练 · 预计~${Math.round(remSec / 60)}m`;
       } else {
-        el.textContent = '⏱ 点✓自动计时';
+        el.textContent = '▶ 开练计时';
       }
       el.classList.remove('running');
       return;
@@ -609,7 +622,7 @@
     const totalEstMin = Math.round((sec + remSec) / 60);
     const icon = uiState.stopwatchRunning ? '⏱' : '⏸';
     if (remSec <= 60) {
-      el.textContent = `${icon} 已练 ${elapsedMin}m · 收尾`;
+      el.textContent = `${icon} ${elapsedMin}m`;
       el.classList.toggle('running', uiState.stopwatchRunning);
     } else if (totalEstMin > 75) {
       el.textContent = `${icon} ${elapsedMin}m · 预计 ${totalEstMin}m ⚠️`;
@@ -856,10 +869,12 @@
       syncCfg.dirty = false;
       syncCfg.lastSyncAt = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
       saveSyncCfg();
+      // Auto-stop & reset stopwatch cleanly once today's workout is synced!
+      resetStopwatch(true);
       updateSyncStatusPill();
       renderFinishPanel();
       vibrate([80, 50, 120]);
-      showToast('🎉 云同步成功！回电脑说一声「练完了」即可更新 Excel');
+      showToast('🎉 云同步成功，计时已自动结束！');
     } catch (err) {
       showToast(`✅ 已安全保存在手机本地（${err.message}，联网后自动补传）`, 3600);
       renderFinishPanel();
@@ -1629,7 +1644,6 @@
         el.addEventListener('click', () => {
           const r = sess.rows[rowStr];
           const sec = parseNumericLevelOrWeight(r.l, exInfo.holdTimerSec || 40);
-          startStopwatchIfNeeded();
           startIsometricHoldTimer(sec, exInfo.shortName || block.canonicalName, () => {
             r.done = true;
             r.k = null;
@@ -1652,7 +1666,6 @@
             r.l = parseNumericLevelOrWeight(r.l, sObj.defaultReps || 10);
             sess.date = sess.date || todayStr();
             vibrate(25);
-            startStopwatchIfNeeded();
             if ('Notification' in window && Notification.permission === 'default') {
               ensureNotificationPermission(false);
             }
@@ -1801,6 +1814,10 @@
       }
     });
     document.getElementById('sessionStopwatch').addEventListener('click', toggleStopwatch);
+    const btnResetSw = document.getElementById('btnResetStopwatch');
+    if (btnResetSw) {
+      btnResetSw.addEventListener('click', () => resetStopwatch(false));
+    }
     updateNotifBtnVisibility();
     const btnNotif = document.getElementById('btnEnableNotif');
     if (btnNotif) {

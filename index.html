@@ -10,14 +10,15 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-main">
       <div class="cycle-title">
         <span class="cycle-badge" id="cycleBadge">第 5 轮</span>
-        <span class="session-stopwatch" id="sessionStopwatch" title="点击暂停/继续本次训练计时">⏱ 尚未开练</span>
+        <span class="session-stopwatch" id="sessionStopwatch" title="点击开始或暂停本次训练计时">▶ 开练计时</span>
+        <button class="stopwatch-reset-btn hidden" id="btnResetStopwatch" title="仅清零计时器（不影响已填组）">↺</button>
       </div>
       <div class="topbar-actions">
         <button class="icon-btn hidden" id="btnEnableNotif" title="开启切后台到点横幅提醒">🔔</button>
@@ -85,7 +86,7 @@
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast"></div>
 
-  <script src="./exercises_db.js?v=4"></script>
-  <script src="./app.js?v=4"></script>
+  <script src="./exercises_db.js?v=5"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>
