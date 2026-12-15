@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "cycle": 5,
-  "generatedAt": "2026-12-13T22:11:27+08:00",
-  "recommendedDay": "3 上肢B",
+  "generatedAt": "2026-12-15T16:33:09+08:00",
+  "recommendedDay": "4 下肢B",
   "exerciseHistory": {
     "杠铃卧推": {
       "dateLabel": "第5轮 1 上肢A",
@@ -29,9 +29,9 @@
       "lastReps": 12
     },
     "高位下拉／辅助引体（二选一）": {
-      "dateLabel": "第5轮 1 上肢A",
-      "summary": "靠里的机器35 / 35 / 35 × 12 / 12 / 12",
-      "lastWeight": 35,
+      "dateLabel": "第5轮 3 上肢B",
+      "summary": "40 kg × 12 / 12 / 12 [靠里机·宽握正握]",
+      "lastWeight": 40,
       "lastReps": 12
     },
     "弹力带下压": {
@@ -95,10 +95,10 @@
       "lastReps": 14
     },
     "哑铃锤式弯举": {
-      "dateLabel": "12-07 上肢B(轮4)",
-      "summary": "每手 10 kg × 8",
+      "dateLabel": "第5轮 3 上肢B",
+      "summary": "10 kg × 7",
       "lastWeight": 10,
-      "lastReps": 8
+      "lastReps": 7
     },
     "哑铃侧平举": {
       "dateLabel": "第5轮 1 上肢A",
@@ -107,9 +107,9 @@
       "lastReps": 15
     },
     "器械推胸（私教版）": {
-      "dateLabel": "12-07 上肢B(轮4)",
-      "summary": "40 kg × 12 / 12",
-      "lastWeight": 40,
+      "dateLabel": "第5轮 3 上肢B",
+      "summary": "42.5 kg × 12 / 8",
+      "lastWeight": 42.5,
       "lastReps": 12
     },
     "史密斯机上斜卧推": {
@@ -119,7 +119,7 @@
       "lastReps": 5
     },
     "俯卧撑（可选）": {
-      "dateLabel": "12-07 上肢B(轮4)",
+      "dateLabel": "第5轮 3 上肢B",
       "summary": "自重 × 10 / 10",
       "lastWeight": "自重",
       "lastReps": 10
@@ -149,22 +149,22 @@
       "lastReps": 15
     },
     "器械肩推（私教版）": {
-      "dateLabel": "12-07 上肢B(轮4)",
-      "summary": "20 kg × 12 / 12 / 10",
+      "dateLabel": "第5轮 3 上肢B",
+      "summary": "20 kg × 12 / 12 / 12",
       "lastWeight": 20,
       "lastReps": 12
     },
     "绳索水平划船（私教版）": {
-      "dateLabel": "12-07 上肢B(轮4)",
-      "summary": "35 kg × 12 / 12 / 12",
-      "lastWeight": 35,
+      "dateLabel": "第5轮 3 上肢B",
+      "summary": "40 kg × 12 / 12 / 12 [习惯机台·窄V把]",
+      "lastWeight": 40,
       "lastReps": 12
     },
     "哑铃反向飞鸟": {
-      "dateLabel": "12-07 上肢B(轮4)",
-      "summary": "每手 6 kg × 12 / 12 / 12",
+      "dateLabel": "第5轮 3 上肢B",
+      "summary": "6 kg × 15 / 15 / 15",
       "lastWeight": 6,
-      "lastReps": 12
+      "lastReps": 15
     },
     "杠铃罗马尼亚硬拉": {
       "dateLabel": "12-08 下肢B(轮4)",
@@ -215,8 +215,8 @@
       "lastReps": 12
     },
     "死虫式（手臂身侧）": {
-      "dateLabel": "12-07 上肢B(轮4)",
-      "summary": "自重 × 每侧 10",
+      "dateLabel": "第5轮 3 上肢B",
+      "summary": "自重 × 10",
       "lastWeight": "自重",
       "lastReps": 10
     },
@@ -1047,7 +1047,7 @@
         "本日肩与背优先：器械肩推 RIR 3–4、绳索划船 RIR 2–3，反向飞鸟与垂直拉均保持无痛可控，不追求强制力竭。",
         "本练以固定器械肩推、绳索水平划船、器械推胸与垂直拉为主；若器械占用可用哑铃替代，不同动作/机台版本分开记重。"
       ],
-      "completedInExcel": false,
+      "completedInExcel": true,
       "formalTotal": 16,
       "exercises": [
         {
@@ -1059,7 +1059,7 @@
           "prescription": "20 kg × 3×10–12（先5/10kg轻试；上轮初升20×12/12/10，打满3×12再加一格）",
           "targetRir": "3–4／无痛",
           "restHint": "90–150秒",
-          "excelCue": "全握稳定、手腕与前臂中立；前臂尽量竖直、肘沿自然轨迹向上推，避免肘过度外展或挺腰代偿。肩胛自然上旋，先用 5/10 kg 轻试无痛再上正式组。",
+          "excelCue": "座椅高度：坐稳后握把约在下巴至耳垂高度（手肘在握把正下方、起手大臂略低于肩且无拉扯）。全握稳腕、前臂尽量竖直上推不挺腰，先5/10kg轻试无痛再上正式组。",
           "sets": [
             {
               "row": 8,
@@ -1069,8 +1069,8 @@
               "recRepsText": "6–8",
               "defaultWeight": 5,
               "defaultReps": 6,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 5,
+              "excelL": 6,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1083,8 +1083,8 @@
               "recRepsText": "8–12",
               "defaultWeight": 20,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 20,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1097,8 +1097,8 @@
               "recRepsText": "8–12",
               "defaultWeight": 20,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 20,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1111,10 +1111,10 @@
               "recRepsText": "8–12",
               "defaultWeight": 20,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
-              "excelM": null,
-              "excelN": null,
+              "excelK": 20,
+              "excelL": 12,
+              "excelM": "2-3",
+              "excelN": "这个座椅的具体高度是？",
               "excelP": null
             }
           ],
@@ -1144,11 +1144,11 @@
               "recRepsText": "8–12",
               "defaultWeight": 37.5,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 40,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
-              "excelP": null
+              "excelP": "习惯机台·窄V把"
             },
             {
               "row": 13,
@@ -1158,11 +1158,11 @@
               "recRepsText": "8–12",
               "defaultWeight": 37.5,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 40,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
-              "excelP": null
+              "excelP": "习惯机台·窄V把"
             },
             {
               "row": 14,
@@ -1172,11 +1172,11 @@
               "recRepsText": "8–12",
               "defaultWeight": 37.5,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
-              "excelM": null,
-              "excelN": null,
-              "excelP": null
+              "excelK": 40,
+              "excelL": 12,
+              "excelM": "1",
+              "excelN": "有点累",
+              "excelP": "习惯机台·窄V把"
             }
           ],
           "lastRecord": {
@@ -1199,12 +1199,12 @@
           "sets": [
             {
               "row": 15,
-              "setType": "正式",
+              "setType": "热身",
               "setNum": 1,
-              "recWeightText": "【突破】同机 42.5–45 kg（加一格）× 2×8–12（先15×10热身；握把卡最后一格，上轮40×12×2打满）",
-              "recRepsText": "8–12",
-              "defaultWeight": 42.5,
-              "defaultReps": 12,
+              "recWeightText": "15 kg",
+              "recRepsText": "10",
+              "defaultWeight": 15,
+              "defaultReps": 10,
               "excelK": null,
               "excelL": null,
               "excelM": null,
@@ -1214,15 +1214,29 @@
             {
               "row": 16,
               "setType": "正式",
+              "setNum": 1,
+              "recWeightText": "【突破】同机 42.5–45 kg（加一格）× 2×8–12（先15×10热身；握把卡最后一格，上轮40×12×2打满）",
+              "recRepsText": "8–12",
+              "defaultWeight": 42.5,
+              "defaultReps": 12,
+              "excelK": 42.5,
+              "excelL": 12,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 17,
+              "setType": "正式",
               "setNum": 2,
               "recWeightText": "同第1组",
               "recRepsText": "8–12",
               "defaultWeight": 42.5,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 42.5,
+              "excelL": 8,
               "excelM": null,
-              "excelN": null,
+              "excelN": "这里可以把热身也加入到组里，给个计时器\n这个重量挺吃力的",
               "excelP": null
             }
           ],
@@ -1234,7 +1248,7 @@
           }
         },
         {
-          "blockId": "3 上肢B__高位下拉／辅助引体（二选一）__17",
+          "blockId": "3 上肢B__高位下拉／辅助引体（二选一）__18",
           "canonicalName": "高位下拉／辅助引体（二选一）",
           "primaryMuscle": "背阔肌／上背",
           "secondaryMuscle": "二头／肩胛控制",
@@ -1245,57 +1259,57 @@
           "excelCue": "选高位下拉3组或辅助引体3组（不叠加）。下拉先稳胸与肩，手如钩不死抓，肩胛参与下转、手肘垂直向下拉；选辅助引体则控制身体不晃，P列标明机器/握法或助力重量，与上肢A区分追踪。",
           "sets": [
             {
-              "row": 17,
+              "row": 18,
               "setType": "正式",
               "setNum": 1,
               "recWeightText": "【突破/可选】靠里机宽握 37.5–40 kg（或试40kg辅助引体3×5–8；若吃力可留35kg蓄力做稳）",
               "recRepsText": "下拉8–12／辅助5–8",
               "defaultWeight": 37.5,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 40,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
-              "excelP": null
+              "excelP": "靠里机·宽握正握"
             },
             {
-              "row": 18,
+              "row": 19,
               "setType": "正式",
               "setNum": 2,
               "recWeightText": "按本次选定版本",
               "recRepsText": "下拉8–12／辅助5–8",
               "defaultWeight": 37.5,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 40,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
-              "excelP": null
+              "excelP": "靠里机·宽握正握"
             },
             {
-              "row": 19,
+              "row": 20,
               "setType": "正式",
               "setNum": 3,
               "recWeightText": "按本次选定版本",
               "recRepsText": "下拉8–12／辅助5–8",
               "defaultWeight": 37.5,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 40,
+              "excelL": 12,
               "excelM": null,
-              "excelN": null,
-              "excelP": null
+              "excelN": "这个机器5kg一档，只能做40了",
+              "excelP": "靠里机·宽握正握"
             }
           ],
           "lastRecord": {
-            "dateLabel": "第5轮 1 上肢A",
-            "summary": "靠里的机器35 / 35 / 35 × 12 / 12 / 12",
+            "dateLabel": "12-07 上肢B(轮4)",
+            "summary": "35 kg × 12 / 12 / 12",
             "lastWeight": 35,
             "lastReps": 12
           }
         },
         {
-          "blockId": "3 上肢B__哑铃反向飞鸟__20",
+          "blockId": "3 上肢B__哑铃反向飞鸟__21",
           "canonicalName": "哑铃反向飞鸟",
           "primaryMuscle": "三角肌后束",
           "secondaryMuscle": "菱形肌／上背",
@@ -1306,29 +1320,15 @@
           "excelCue": "头颈自然勿前探；微屈肘、用三角肌后束带动上臂向两侧斜后展开，控制回落，不靠猛夹肩胛或耸肩借力；轻试无痛再上正式组。",
           "sets": [
             {
-              "row": 20,
+              "row": 21,
               "setType": "轻试",
               "setNum": 1,
               "recWeightText": "每手1–2kg",
               "recRepsText": "6–8",
               "defaultWeight": 2,
               "defaultReps": 6,
-              "excelK": null,
-              "excelL": null,
-              "excelM": null,
-              "excelN": null,
-              "excelP": null
-            },
-            {
-              "row": 21,
-              "setType": "正式",
-              "setNum": 1,
-              "recWeightText": "【巩固】每手 6 kg × 3×12–15（先2kg轻试；打满3×15且不耸肩借力再升档）",
-              "recRepsText": "10–15",
-              "defaultWeight": 6,
-              "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 2,
+              "excelL": 6,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1336,13 +1336,13 @@
             {
               "row": 22,
               "setType": "正式",
-              "setNum": 2,
-              "recWeightText": "同第1组",
+              "setNum": 1,
+              "recWeightText": "【巩固】每手 6 kg × 3×12–15（先2kg轻试；打满3×15且不耸肩借力再升档）",
               "recRepsText": "10–15",
               "defaultWeight": 6,
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 6,
+              "excelL": 15,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1350,15 +1350,29 @@
             {
               "row": 23,
               "setType": "正式",
+              "setNum": 2,
+              "recWeightText": "同第1组",
+              "recRepsText": "10–15",
+              "defaultWeight": 6,
+              "defaultReps": 15,
+              "excelK": 6,
+              "excelL": 15,
+              "excelM": null,
+              "excelN": null,
+              "excelP": null
+            },
+            {
+              "row": 24,
+              "setType": "正式",
               "setNum": 3,
               "recWeightText": "同第1组",
               "recRepsText": "10–15",
               "defaultWeight": 6,
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
-              "excelM": null,
-              "excelN": null,
+              "excelK": 6,
+              "excelL": 15,
+              "excelM": "1",
+              "excelN": "还能做，但是感觉每组的最后几个，已经不标准了",
               "excelP": null
             }
           ],
@@ -1370,7 +1384,7 @@
           }
         },
         {
-          "blockId": "3 上肢B__哑铃锤式弯举__24",
+          "blockId": "3 上肢B__哑铃锤式弯举__25",
           "canonicalName": "哑铃锤式弯举",
           "primaryMuscle": "肱肌／肱二头肌",
           "secondaryMuscle": "肱桡肌",
@@ -1381,17 +1395,17 @@
           "excelCue": "掌心相对、手腕稳定、肘贴近身体，不靠甩动；本轮此动作只做1组用于补充二头，不追求力竭。",
           "sets": [
             {
-              "row": 24,
+              "row": 25,
               "setType": "正式",
               "setNum": 1,
               "recWeightText": "【巩固】每手 10 kg × 1×10–12（上轮双手做左手仅8次勉强；左手起手打满12次再加）",
               "recRepsText": "8–12",
               "defaultWeight": 10,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 10,
+              "excelL": 7,
               "excelM": null,
-              "excelN": null,
+              "excelN": "右手还行，左手没力气",
               "excelP": null
             }
           ],
@@ -1403,7 +1417,7 @@
           }
         },
         {
-          "blockId": "3 上肢B__死虫式（手臂身侧）__25",
+          "blockId": "3 上肢B__死虫式（手臂身侧）__26",
           "canonicalName": "死虫式（手臂身侧）",
           "primaryMuscle": "核心抗伸展",
           "secondaryMuscle": "腹斜／髋屈控制",
@@ -1414,15 +1428,15 @@
           "excelCue": "骨盆和腰背稳定，缓慢伸腿，不抬腰；本练只做1组，时间紧可跳过。替代可选：四点支撑抬膝静态（Bear Plank 20–30秒）或标准平板支撑（30–45秒），均抗伸展不压肩，P列注明即可。",
           "sets": [
             {
-              "row": 25,
+              "row": 26,
               "setType": "正式",
               "setNum": 1,
               "recWeightText": "自重",
               "recRepsText": "8–10/侧",
               "defaultWeight": "自重",
               "defaultReps": 10,
-              "excelK": null,
-              "excelL": null,
+              "excelK": "自重",
+              "excelL": 10,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1436,7 +1450,7 @@
           }
         },
         {
-          "blockId": "3 上肢B__俯卧撑（可选）__26",
+          "blockId": "3 上肢B__俯卧撑（可选）__27",
           "canonicalName": "俯卧撑（可选）",
           "primaryMuscle": "胸",
           "secondaryMuscle": "三头／肩／核心",
@@ -1447,29 +1461,29 @@
           "excelCue": "已做器械推胸，俯卧撑只是有精力且无肩痛时的可选动作，最多2组，不计61个基础工作组。",
           "sets": [
             {
-              "row": 26,
+              "row": 27,
               "setType": "可选",
               "setNum": 1,
               "recWeightText": "自重",
               "recRepsText": "6–10",
               "defaultWeight": "自重",
               "defaultReps": 10,
-              "excelK": null,
-              "excelL": null,
+              "excelK": "自重",
+              "excelL": 10,
               "excelM": null,
               "excelN": null,
               "excelP": null
             },
             {
-              "row": 27,
+              "row": 28,
               "setType": "可选",
               "setNum": 2,
               "recWeightText": "自重",
               "recRepsText": "6–10",
               "defaultWeight": "自重",
               "defaultReps": 10,
-              "excelK": null,
-              "excelL": null,
+              "excelK": "自重",
+              "excelL": 10,
               "excelM": null,
               "excelN": null,
               "excelP": null
