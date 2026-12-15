@@ -7,6 +7,43 @@
   const LS_CFG_KEY = 'gym_pwa_sync_cfg_v1';
   const LS_UI_KEY = 'gym_pwa_ui_v1';
 
+  const ROUTINE_PRESETS = {
+    upper: {
+      warmup: ['2kg哑铃招财猫 20–30次', '肩部绕环/动态活动', '快走/单车 3–5分钟'],
+      stretch: ['胸/肩/背/手臂静态拉伸 5–10min', '胸＋肩前束拉伸', '背＋三头/二头拉伸'],
+      warmupPlaceholder: '点上方快捷填，或手写（如：2kg招财猫×25、空杆热身...）',
+      stretchPlaceholder: '点上方快捷填，或手写练后拉伸了哪些部位...'
+    },
+    lower: {
+      warmup: ['自重深蹲热身', '徒手髋铰链/摆腿/踝前移', '快走/单车 4–5分钟'],
+      stretch: ['跟视频腿部静态拉伸（跑步版）5–10min', '股四＋腘绳肌＋臀拉伸', '小腿＋髋屈肌拉伸'],
+      warmupPlaceholder: '点上方快捷填，或手写（如：自重深蹲×15、摆腿...）',
+      stretchPlaceholder: '点上方快捷填，或手写跟练视频/重点拉伸部位...'
+    }
+  };
+
+  function toggleRoutineTag(currentText, tag) {
+    const sep = ' ＋ ';
+    const parts = String(currentText || '')
+      .split(/\s*[＋+]\s*/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const idx = parts.indexOf(tag);
+    if (idx >= 0) {
+      parts.splice(idx, 1);
+    } else {
+      parts.push(tag);
+    }
+    return parts.join(sep);
+  }
+
+  function hasRoutineTag(currentText, tag) {
+    return String(currentText || '')
+      .split(/\s*[＋+]\s*/)
+      .map((s) => s.trim())
+      .includes(tag);
+  }
+
   let planState = null;
   let logsState = { schemaVersion: 1, updatedAt: null, sessions: {}, cardioLogs: {} };
   let syncCfg = { gistId: '', token: '', lastSyncAt: null, dirty: false };
@@ -371,11 +408,17 @@
         date: todayStr(),
         durationSec: 0,
         updatedAt: null,
+        warmupNote: dayObj.excelWarmupNote || '',
+        stretchNote: dayObj.excelStretchNote || '',
         blocks: {},
         rows: {}
       };
     }
     const sess = logsState.sessions[key];
+    if (sess.warmupNote === undefined) sess.warmupNote = dayObj.excelWarmupNote || '';
+    else if (!sess.warmupNote && dayObj.excelWarmupNote) sess.warmupNote = dayObj.excelWarmupNote;
+    if (sess.stretchNote === undefined) sess.stretchNote = dayObj.excelStretchNote || '';
+    else if (!sess.stretchNote && dayObj.excelStretchNote) sess.stretchNote = dayObj.excelStretchNote;
     if (!Array.isArray(sess.blockOrder) || sess.blockOrder.length !== dayObj.exercises.length) {
       sess.blockOrder = dayObj.exercises.map((b) => b.blockId);
     }
@@ -899,6 +942,9 @@
     const sess = ensureDaySession(dayObj);
     const min = Math.round((getTotalStopwatchSec() || sess.durationSec || 0) / 60);
     const lines = [`【第${planState.cycle}轮 · ${dayObj.id}】(${sess.date || todayStr()}${min ? ` · 耗时约${min}min` : ''})`];
+    if (sess.warmupNote && sess.warmupNote.trim()) {
+      lines.push(`- 🔥 练前热身：${sess.warmupNote.trim()}`);
+    }
 
     dayObj.exercises.forEach((block) => {
       const bState = sess.blocks[block.blockId];
@@ -923,6 +969,9 @@
       const note = bState.note ? ` （备注：${bState.note}）` : '';
       lines.push(`- ${block.canonicalName}${ver}：${parts.join('；')}${note}`);
     });
+    if (sess.stretchNote && sess.stretchNote.trim()) {
+      lines.push(`- 🧘 练后拉伸：${sess.stretchNote.trim()}`);
+    }
     return lines.join('\n');
   }
 
@@ -1003,6 +1052,11 @@
   function renderCardioView() {
     const banner = document.getElementById('dayBanner');
     const container = document.getElementById('cardsContainer');
+    const stretchEl = document.getElementById('stretchCard');
+    if (stretchEl) {
+      stretchEl.classList.add('hidden');
+      stretchEl.innerHTML = '';
+    }
     const tpl = planState.cardioTemplate;
 
     banner.innerHTML = `
@@ -1121,6 +1175,10 @@
     });
     const pct = formalTotal > 0 ? Math.round((formalDone / formalTotal) * 100) : 0;
     const orderChanged = !isDefaultBlockOrder(dayObj, sess);
+    const isUpper = dayObj.isUpper !== undefined ? dayObj.isUpper : dayObj.id.includes('上肢');
+    const rPreset = isUpper ? ROUTINE_PRESETS.upper : ROUTINE_PRESETS.lower;
+    const warmText = sess.warmupNote || '';
+    const warmFilled = warmText.trim().length > 0;
 
     banner.innerHTML = `
       <div class="day-banner-top">
@@ -1134,13 +1192,103 @@
         <div class="progress-bar-inner" style="width:${pct}%"></div>
       </div>
       <div class="warmup-toggle" id="warmupToggle">
-        <span>🔥 练前热身与本练原则</span>
+        <span>📋 本练原则与参考建议</span>
         <span>${uiState.showWarmupBanner ? '收起 ▲' : '展开 ▼'}</span>
       </div>
       <div class="warmup-details ${uiState.showWarmupBanner ? '' : 'hidden'}">
         ${dayObj.warmupTips.map((t) => `<div>• ${esc(t)}</div>`).join('')}
       </div>
+      <div class="routine-box">
+        <div class="routine-header">
+          <span class="routine-title">🔥 练前热身记录</span>
+          <span class="routine-status ${warmFilled ? 'filled' : ''}" id="warmupStatusBadge">${warmFilled ? '✓ 已记' : '选填'}</span>
+        </div>
+        <div class="routine-chips" id="warmupChips">
+          ${rPreset.warmup.map((tag) => `<button type="button" class="routine-chip ${hasRoutineTag(warmText, tag) ? 'active' : ''}" data-tag="${esc(tag)}">${esc(tag)}</button>`).join('')}
+        </div>
+        <textarea class="routine-input" id="inputWarmupNote" rows="1" placeholder="${esc(rPreset.warmupPlaceholder)}">${esc(warmText)}</textarea>
+      </div>
     `;
+
+    function syncRoutineUiState(val, badgeEl, chipsWrap, cardEl) {
+      const filled = String(val || '').trim().length > 0;
+      if (badgeEl) {
+        badgeEl.textContent = filled ? '✓ 已记' : '选填';
+        badgeEl.classList.toggle('filled', filled);
+      }
+      if (cardEl) cardEl.classList.toggle('routine-filled', filled);
+      if (chipsWrap) {
+        chipsWrap.querySelectorAll('.routine-chip').forEach((btn) => {
+          btn.classList.toggle('active', hasRoutineTag(val, btn.getAttribute('data-tag')));
+        });
+      }
+    }
+
+    const warmInput = document.getElementById('inputWarmupNote');
+    const warmBadge = document.getElementById('warmupStatusBadge');
+    const warmChips = document.getElementById('warmupChips');
+    warmInput.addEventListener('input', () => {
+      sess.warmupNote = warmInput.value;
+      sess.date = sess.date || todayStr();
+      sess.updatedAt = nowIso();
+      syncRoutineUiState(warmInput.value, warmBadge, warmChips, null);
+      saveLogs(true);
+    });
+    warmChips.querySelectorAll('.routine-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tag = btn.getAttribute('data-tag');
+        const nextVal = toggleRoutineTag(sess.warmupNote, tag);
+        sess.warmupNote = nextVal;
+        sess.date = sess.date || todayStr();
+        sess.updatedAt = nowIso();
+        warmInput.value = nextVal;
+        syncRoutineUiState(nextVal, warmBadge, warmChips, null);
+        vibrate(15);
+        saveLogs(true);
+      });
+    });
+
+    // Render Post-workout Stretch Card below all exercises
+    const stretchCard = document.getElementById('stretchCard');
+    if (stretchCard) {
+      const stretchText = sess.stretchNote || '';
+      const stretchFilled = stretchText.trim().length > 0;
+      stretchCard.classList.remove('hidden');
+      stretchCard.classList.toggle('routine-filled', stretchFilled);
+      stretchCard.innerHTML = `
+        <div class="routine-header">
+          <span class="routine-title">🧘 练后拉伸记录</span>
+          <span class="routine-status ${stretchFilled ? 'filled' : ''}" id="stretchStatusBadge">${stretchFilled ? '✓ 已记' : '选填'}</span>
+        </div>
+        <div class="routine-chips" id="stretchChips">
+          ${rPreset.stretch.map((tag) => `<button type="button" class="routine-chip ${hasRoutineTag(stretchText, tag) ? 'active' : ''}" data-tag="${esc(tag)}">${esc(tag)}</button>`).join('')}
+        </div>
+        <textarea class="routine-input" id="inputStretchNote" rows="1" placeholder="${esc(rPreset.stretchPlaceholder)}">${esc(stretchText)}</textarea>
+      `;
+      const strInput = document.getElementById('inputStretchNote');
+      const strBadge = document.getElementById('stretchStatusBadge');
+      const strChips = document.getElementById('stretchChips');
+      strInput.addEventListener('input', () => {
+        sess.stretchNote = strInput.value;
+        sess.date = sess.date || todayStr();
+        sess.updatedAt = nowIso();
+        syncRoutineUiState(strInput.value, strBadge, strChips, stretchCard);
+        saveLogs(true);
+      });
+      strChips.querySelectorAll('.routine-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-tag');
+          const nextVal = toggleRoutineTag(sess.stretchNote, tag);
+          sess.stretchNote = nextVal;
+          sess.date = sess.date || todayStr();
+          sess.updatedAt = nowIso();
+          strInput.value = nextVal;
+          syncRoutineUiState(nextVal, strBadge, strChips, stretchCard);
+          vibrate(15);
+          saveLogs(true);
+        });
+      });
+    }
 
     document.getElementById('warmupToggle').addEventListener('click', () => {
       uiState.showWarmupBanner = !uiState.showWarmupBanner;

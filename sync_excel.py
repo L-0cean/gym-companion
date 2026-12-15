@@ -297,6 +297,18 @@ def parse_default_reps(ex_name: str, set_type: str, f_text: str, g_text: str) ->
     return 10
 
 
+def find_routine_rows(ws):
+    warmup_r = None
+    stretch_r = None
+    for r in range(30, ws.max_row + 1):
+        val = str(ws.cell(r, 1).value or "").strip()
+        if val == "练前热身实录":
+            warmup_r = r
+        elif val == "练后拉伸实录":
+            stretch_r = r
+    return warmup_r, stretch_r
+
+
 def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
     wb = openpyxl.load_workbook(xlsx_path, data_only=False)
     cycle = detect_cycle(wb)
@@ -443,12 +455,23 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
                         if cname == "高位下拉（中立／宽握）":
                             live_hist["高位下拉／辅助引体（二选一）"] = new_rec
 
+        warmup_r, stretch_r = find_routine_rows(ws)
+        excel_warmup = ""
+        if warmup_r and ws.cell(warmup_r, 2).value is not None:
+            excel_warmup = str(ws.cell(warmup_r, 2).value).strip()
+        excel_stretch = ""
+        if stretch_r and ws.cell(stretch_r, 2).value is not None:
+            excel_stretch = str(ws.cell(stretch_r, 2).value).strip()
+
         days.append(
             {
                 "id": sheet_name,
                 "shortLabel": sheet_name,
                 "title": raw_title,
+                "isUpper": ("上肢" in sheet_name),
                 "warmupTips": warmup_tips,
+                "excelWarmupNote": excel_warmup,
+                "excelStretchNote": excel_stretch,
                 "completedInExcel": completed,
                 "formalTotal": formal_total,
                 "exercises": exercises,
@@ -519,6 +542,15 @@ def apply_logs_to_excel(logs_obj: dict, xlsx_path: str = MASTER_XLSX, mirror_pat
                         ws.cell(r_idx, col_idx).value = val_clean
                         updated_cells += 1
                         sheet_changed = True
+
+        warmup_r, stretch_r = find_routine_rows(ws)
+        for target_r, note_key in [(warmup_r, "warmupNote"), (stretch_r, "stretchNote")]:
+            if target_r:
+                note_val = str(sess.get(note_key) or "").strip()
+                if note_val and ws.cell(target_r, 2).value != note_val:
+                    ws.cell(target_r, 2).value = note_val
+                    updated_cells += 1
+                    sheet_changed = True
 
         if sheet_changed and sheet_name not in touched_sheets:
             touched_sheets.append(sheet_name)
@@ -1052,6 +1084,22 @@ def apply_close_round(xlsx_path: str = MASTER_XLSX, deload: bool = False, force:
                 ws_hist.cell(cur_r, 13).value = "已记录"
                 appended_rows += 1
 
+        w_note = str(d.get("excelWarmupNote") or "").strip()
+        s_note = str(d.get("excelStretchNote") or "").strip()
+        if w_note or s_note:
+            cur_r += 1
+            parts = []
+            if w_note:
+                parts.append(f"热身：{w_note}")
+            if s_note:
+                parts.append(f"拉伸：{s_note}")
+            ws_hist.cell(cur_r, 1).value = f"{today_d}｜自主{short_s}(轮{summary['currentCycle']})"
+            ws_hist.cell(cur_r, 3).value = "练前热身 / 练后拉伸"
+            ws_hist.cell(cur_r, 4).value = "热身/拉伸"
+            ws_hist.cell(cur_r, 12).value = " ｜ ".join(parts)
+            ws_hist.cell(cur_r, 13).value = "已记录"
+            appended_rows += 1
+
     # 2. Clear K-P on 4 workout sheets, update Row 6 banner & write new F-column prescriptions
     prop_map = {(p["sheetName"], p["row"]): p["newF"] for p in summary["proposals"]}
     for sheet_name in WORKOUT_SHEETS:
@@ -1068,6 +1116,10 @@ def apply_close_round(xlsx_path: str = MASTER_XLSX, deload: bool = False, force:
                     cell = ws.cell(r, c)
                     if not isinstance(cell, openpyxl.cell.cell.MergedCell):
                         cell.value = None
+        warmup_r, stretch_r = find_routine_rows(ws)
+        for target_r in (warmup_r, stretch_r):
+            if target_r:
+                ws.cell(target_r, 2).value = None
 
     if "穿插 爬坡有氧" in wb.sheetnames:
         ws_c = wb["穿插 爬坡有氧"]
