@@ -881,8 +881,8 @@
         "tagValue": "替：坐姿腿屈伸"
       }
     ],
-    "barWeight": null,
-    "barLabel": null
+    "barWeight": 0,
+    "barLabel": "纯挂片"
   },
   "前臂支撑罗马椅举膝": {
     "shortName": "罗马椅前臂举膝",
@@ -929,6 +929,7 @@
     "restWarmupSec": 45,
     "restWorkSec": 60,
     "holdTimerSec": 45,
+    "perSideHold": true,
     "flashCue": "肘在肩正下成直线 · 右侧不适立即改屈膝",
     "myInsights": [
       "检查支撑侧手肘是否严格位于肩膀正下方（肘偏外会形成斜推剪切力，极易引发侧背近腋下拉扯感）",
@@ -1180,8 +1181,8 @@
         "tagValue": "替：坐姿腿屈伸"
       }
     ],
-    "barWeight": null,
-    "barLabel": null
+    "barWeight": 0,
+    "barLabel": "纯挂片"
   },
   "高脚杯哑铃深蹲": {
     "shortName": "高脚杯深蹲",
@@ -1293,8 +1294,8 @@
         "tagValue": "替：坐姿腿屈伸"
       }
     ],
-    "barWeight": null,
-    "barLabel": null
+    "barWeight": 0,
+    "barLabel": "纯挂片"
   },
   "坐姿腿弯举": {
     "shortName": "坐姿腿弯举",
@@ -1396,8 +1397,8 @@
         "tagValue": "史密斯机·前掌垫片"
       }
     ],
-    "barWeight": null,
-    "barLabel": null
+    "barWeight": 0,
+    "barLabel": "纯挂片"
   },
   "仰卧反向卷腹": {
     "shortName": "仰卧反向卷腹",

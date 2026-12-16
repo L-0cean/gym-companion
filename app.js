@@ -168,15 +168,15 @@
     };
   }
 
-  // Barbell / Smith Single-Side Plate Calculator
+  // Barbell / Smith / Plate-Loaded Machine Single-Side Plate Calculator
   function calcPlateHint(weightVal, exInfo) {
-    if (!exInfo || !exInfo.barWeight) return '';
+    if (!exInfo || exInfo.barWeight === null || exInfo.barWeight === undefined) return '';
     const total = parseNumericLevelOrWeight(weightVal, NaN);
     if (!Number.isFinite(total) || total <= 0) return '';
-    const bar = exInfo.barWeight;
-    const barLbl = exInfo.barLabel || `空杆${bar}`;
-    if (total < bar) return `🔩 小于${barLbl}kg（可用固定小杠铃或哑铃）`;
-    if (total === bar) return `🔩 ${barLbl}kg（空杆不加片）`;
+    const bar = Number(exInfo.barWeight) || 0;
+    const barLbl = exInfo.barLabel || (bar > 0 ? `空杆${bar}` : '纯挂片');
+    if (bar > 0 && total < bar) return `🔩 小于${barLbl}kg（可用固定小杠铃或哑铃）`;
+    if (bar > 0 && total === bar) return `🔩 ${barLbl}kg（空杆不加片）`;
     const perSide = Math.round(((total - bar) / 2) * 100) / 100;
     const plates = [20, 15, 10, 5, 2.5, 1.25];
     let rem = perSide;
@@ -188,6 +188,9 @@
       }
     }
     if (rem > 0.01) picked.push(`${rem}`);
+    if (bar === 0) {
+      return `🔩 ${barLbl} · 单边 ${perSide}kg [${picked.join(' + ')}]`;
+    }
     return `🔩 ${barLbl} ＋ 单边 ${perSide}kg [${picked.join(' + ')}]`;
   }
 
@@ -694,20 +697,23 @@
     timerIntervalId = setInterval(tickTimer, 200);
   }
 
-  function startIsometricHoldTimer(holdSec, exTitle, onDoneCallback) {
+  function startIsometricHoldTimer(holdSec, exTitle, onDoneCallback, perSide = false) {
     clearInterval(timerIntervalId);
-    // 3-second get-ready countdown first!
+    // 3-second get-ready countdown first! For perSide (e.g. side plank): 3s prep -> Side 1 -> 10s flip -> Side 2 -> done!
+    const totalNotifSec = perSide ? (3 + holdSec + 10 + holdSec) : (3 + holdSec);
     timerState = {
       active: true,
       mode: 'prep',
-      label: `准备就位 · ${exTitle}`,
+      label: perSide ? `准备就位（第1侧）· ${exTitle}` : `准备就位 · ${exTitle}`,
       totalSec: 3,
       endTimeMs: Date.now() + 3000,
       nextHoldSec: holdSec,
       holdTitle: exTitle,
+      perSide: !!perSide,
+      sideStage: 1,
       onCompleteHold: onDoneCallback
     };
-    scheduleSwNotification((3 + holdSec) * 1000, '🔥 支撑到点！', `${exTitle} ${holdSec}秒已完成`);
+    scheduleSwNotification(totalNotifSec * 1000, '🔥 支撑到点！', perSide ? `${exTitle} 左右两侧各 ${holdSec}秒已完成` : `${exTitle} ${holdSec}秒已完成`);
     vibrate(40);
     requestWakeLock();
     renderTimerDock();
@@ -777,7 +783,33 @@
         vibrate(150);
         playChime('go');
         timerState.mode = 'hold';
-        timerState.label = `🔥 支撑保持中 · ${timerState.holdTitle}`;
+        timerState.label = timerState.perSide
+          ? `🔥 第1侧保持中 · ${timerState.holdTitle}`
+          : `🔥 支撑保持中 · ${timerState.holdTitle}`;
+        timerState.totalSec = timerState.nextHoldSec;
+        timerState.endTimeMs = Date.now() + timerState.nextHoldSec * 1000;
+        renderTimerDock();
+        return;
+      }
+      if (timerState.mode === 'hold' && timerState.perSide && timerState.sideStage === 1) {
+        // Side 1 complete -> 10s flip countdown before Side 2!
+        vibrate([120, 70, 120]);
+        playChime('rest');
+        showToast('🔄 第1侧完成！10秒内翻身换另一侧', 2800);
+        timerState.mode = 'switch';
+        timerState.sideStage = 2;
+        timerState.label = `🔄 翻身换另一侧 · ${timerState.holdTitle}`;
+        timerState.totalSec = 10;
+        timerState.endTimeMs = Date.now() + 10000;
+        renderTimerDock();
+        return;
+      }
+      if (timerState.mode === 'switch') {
+        // 10s flip done -> Side 2 hold!
+        vibrate(150);
+        playChime('go');
+        timerState.mode = 'hold';
+        timerState.label = `🔥 第2侧保持中 · ${timerState.holdTitle}`;
         timerState.totalSec = timerState.nextHoldSec;
         timerState.endTimeMs = Date.now() + timerState.nextHoldSec * 1000;
         renderTimerDock();
@@ -801,7 +833,7 @@
     const labelEl = document.getElementById('timerLabel');
     if (!dock || !timerState.active) return;
     dock.classList.remove('hidden');
-    dock.classList.toggle('hold-mode', timerState.mode === 'hold' || timerState.mode === 'prep');
+    dock.classList.toggle('hold-mode', timerState.mode === 'hold' || timerState.mode === 'prep' || timerState.mode === 'switch');
     labelEl.textContent = timerState.label;
     tickTimer();
   }
@@ -1498,9 +1530,10 @@
 
     if (uType === 'sec') {
       const secVal = parseNumericLevelOrWeight(rState.l, exInfo.holdTimerSec || 40);
+      const holdBtnText = exInfo.perSideHold ? `⏱ 左+右各 ${secVal}s` : `⏱ ${secVal}s 跟练`;
       inputsHtml = `
         <button class="hold-timer-trigger" data-action="start-hold" data-block="${esc(block.blockId)}" data-row="${s.row}">
-          ⏱ ${secVal}s 跟练
+          ${holdBtnText}
         </button>
         <div class="stepper">
           <button class="step-btn" data-action="step-rep" data-row="${s.row}" data-block="${esc(block.blockId)}" data-delta="-5">−</button>
@@ -1800,7 +1833,7 @@
             saveLogs(true);
             renderAll();
             startRestTimer(exInfo.restWorkSec || 60, `休息 · ${exInfo.shortName}`);
-          });
+          }, !!exInfo.perSideHold);
         });
       } else if (action === 'toggle-done') {
         el.addEventListener('click', () => {

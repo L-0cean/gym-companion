@@ -19,6 +19,7 @@ import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import urllib.error
@@ -50,9 +51,12 @@ HISTORY_NAME_ALIASES = {
     "高位下拉（宽握正握）": ["高位下拉（中立／宽握）", "高位下拉／辅助引体（二选一）"],
     "高位下拉（二选一）": ["高位下拉／辅助引体（二选一）", "高位下拉（中立／宽握）"],
     "高位下拉（中立握／宽握）": ["高位下拉（中立／宽握）", "高位下拉／辅助引体（二选一）"],
+    "高位下拉（中立／宽握）": ["高位下拉（中立／宽握）", "高位下拉／辅助引体（二选一）"],
+    "高位下拉／辅助引体（二选一）": ["高位下拉／辅助引体（二选一）", "高位下拉（中立／宽握）"],
     "中立握高位下拉": ["高位下拉（中立／宽握）", "高位下拉／辅助引体（二选一）"],
     "辅助引体向上（额外试做）": ["辅助引体向上"],
     "绳索三头下压": ["绳索三头下压（双手绳索）"],
+    "绳索三头下压（双手绳索）": ["绳索三头下压（双手绳索）"],
     "普通哑铃弯举": ["普通哑铃弯举"],
     "Pallof Press 抗旋转": ["Pallof Press"],
     "杠铃深蹲": ["杠铃深蹲"],
@@ -63,6 +67,7 @@ HISTORY_NAME_ALIASES = {
     "腿弯举": ["俯卧腿弯举"],
     "坐姿腿弯举（机器替代）": ["坐姿腿弯举"],
     "史密斯机单腿提踵（垫高）": ["史密斯机单腿提踵（垫高）／替代提踵"],
+    "史密斯机单腿提踵（垫高）／替代提踵": ["史密斯机单腿提踵（垫高）／替代提踵"],
     "哑铃单腿提踵（平地）": ["单手哑铃垫片单腿提踵"],
     "提踵（腿举机双腿）": ["腿举机提踵"],
     "下斜板卷腹": ["下斜板卷腹"],
@@ -82,6 +87,7 @@ HISTORY_NAME_ALIASES = {
     "俯卧撑": ["俯卧撑（可选）"],
     "杠铃罗马尼亚硬拉": ["杠铃罗马尼亚硬拉"],
     "股四头辅助（哈克深蹲）": ["股四头辅助（三选一）", "哈克深蹲"],
+    "股四头辅助（三选一）": ["股四头辅助（三选一）", "哈克深蹲"],
     "腿举机": ["倒蹬腿举机"],
     "前臂支撑罗马椅举膝": ["前臂支撑罗马椅举膝"],
     "侧平板支撑": ["侧平板支撑"],
@@ -162,7 +168,7 @@ def extract_historical_records(wb) -> dict:
         if sub_actual:
             targets = HISTORY_NAME_ALIASES.get(sub_actual, [sub_actual])
         else:
-            targets = HISTORY_NAME_ALIASES.get(ex_key)
+            targets = HISTORY_NAME_ALIASES.get(ex_key, [ex_key])
         if not targets:
             continue
         w_str = str(w_raw or "").strip()
@@ -635,7 +641,12 @@ def github_api(method: str, url: str, token: str, payload=None) -> dict:
     req.add_header("User-Agent", "gym-companion-sync/1.0")
     if data is not None:
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    try:
+        import certifi
+        ssl_ctx = ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        ssl_ctx = ssl.create_default_context()
+    with urllib.request.urlopen(req, timeout=20, context=ssl_ctx) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -920,7 +931,7 @@ def compute_close_round_plan(xlsx_path: str = MASTER_XLSX, deload: bool = False)
             step_kg = float(rule.get("stepKg", 2.5))
             cue_tail = rule.get("note", "")
 
-            has_pain_or_grip_warn = bool(re.search(r"痛|不适|拉扯|抓不住|受伤", notes))
+            has_pain_or_grip_warn = bool(re.search(r"痛|不适|拉扯|抓不住|受伤|不标准|变形|借力", notes))
             is_zero_rir = rir_val in ("0", "0/勉强")
 
             warn_tag = ""
