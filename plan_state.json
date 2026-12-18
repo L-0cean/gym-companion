@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
   "cycle": 6,
-  "generatedAt": "2026-12-16T17:22:28+08:00",
-  "recommendedDay": "1 上肢A",
+  "generatedAt": "2026-12-18T18:20:38+08:00",
+  "recommendedDay": "2 下肢A",
   "exerciseHistory": {
     "杠铃卧推": {
-      "dateLabel": "12-11 上肢A(轮5)",
-      "summary": "45 kg × 6 / 6 / 6",
-      "lastWeight": 45,
+      "dateLabel": "第6轮 1 上肢A",
+      "summary": "47.5 kg × 6 / 6 / 6",
+      "lastWeight": 47.5,
       "lastReps": 6
     },
     "胸托划船": {
-      "dateLabel": "12-11 上肢A(轮5)",
-      "summary": "40 kg × 12 / 12 / 12",
-      "lastWeight": 40,
+      "dateLabel": "第6轮 1 上肢A",
+      "summary": "42.5 kg × 12 / 12 / 12",
+      "lastWeight": 42.5,
       "lastReps": 12
     },
     "坐姿划船机": {
@@ -29,14 +29,14 @@
       "lastReps": 10
     },
     "高位下拉（中立／宽握）": {
-      "dateLabel": "12-15 上肢B(轮5)",
-      "summary": "40 kg × 12 / 12 / 12",
+      "dateLabel": "第6轮 1 上肢A",
+      "summary": "40 kg × 12 / 12 / 9",
       "lastWeight": 40,
       "lastReps": 12
     },
     "高位下拉／辅助引体（二选一）": {
-      "dateLabel": "12-15 上肢B(轮5)",
-      "summary": "40 kg × 12 / 12 / 12",
+      "dateLabel": "第6轮 1 上肢A",
+      "summary": "40 kg × 12 / 12 / 9",
       "lastWeight": 40,
       "lastReps": 12
     },
@@ -59,9 +59,9 @@
       "lastReps": 12
     },
     "绳索三头下压（双手绳索）": {
-      "dateLabel": "12-11 上肢A(轮5)",
-      "summary": "20 kg × 15 / 15",
-      "lastWeight": 20,
+      "dateLabel": "第6轮 1 上肢A",
+      "summary": "25 kg × 15 / 11 [双手绳索球头]",
+      "lastWeight": 25,
       "lastReps": 15
     },
     "绳索弯举": {
@@ -197,10 +197,10 @@
       "lastReps": null
     },
     "哑铃侧平举": {
-      "dateLabel": "12-11 上肢A(轮5)",
-      "summary": "6kg × 15 / 15 / 15",
+      "dateLabel": "第6轮 1 上肢A",
+      "summary": "8 / 6 / 6 × 11 / 15 / 15",
       "lastWeight": 6,
-      "lastReps": 15
+      "lastReps": 11
     },
     "单侧绳索三头后伸（台球式）": {
       "dateLabel": "10-19 第2周周一",
@@ -263,10 +263,10 @@
       "lastReps": 10
     },
     "普通哑铃弯举": {
-      "dateLabel": "12-11 上肢A(轮5)",
-      "summary": "10kg / 10 × 8 / 8",
+      "dateLabel": "第6轮 1 上肢A",
+      "summary": "10 kg × 9 / 5",
       "lastWeight": 10,
-      "lastReps": 8
+      "lastReps": 9
     },
     "坐姿水平划船（窄距V把）": {
       "dateLabel": "11-06 背部私教",
@@ -389,9 +389,9 @@
         "主项偏重负荷 RIR 2–3；胸托划船/下拉稳步进阶，侧平举 RIR 约3且全程无痛（打满组×次默认升重，小哑铃孤立先打满高次数）。",
         "拉类与肩部顺序：卧推→胸托划船→哑铃侧平举→高位下拉（穿插侧平举避开连续拉类握力疲劳）；大拇指包稳、四指如钩不死捏。"
       ],
-      "excelWarmupNote": "",
-      "excelStretchNote": "",
-      "completedInExcel": false,
+      "excelWarmupNote": "招财猫2kgx20",
+      "excelStretchNote": "拉伸了9分钟",
+      "completedInExcel": true,
       "formalTotal": 17,
       "exercises": [
         {
@@ -413,8 +413,8 @@
               "recRepsText": "8",
               "defaultWeight": 20,
               "defaultReps": 8,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 20,
+              "excelL": 8,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -427,8 +427,8 @@
               "recRepsText": "5",
               "defaultWeight": 25,
               "defaultReps": 5,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 25,
+              "excelL": 5,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -441,8 +441,8 @@
               "recRepsText": "3",
               "defaultWeight": 30,
               "defaultReps": 3,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 30,
+              "excelL": 3,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -455,8 +455,8 @@
               "recRepsText": "5–6",
               "defaultWeight": 47.5,
               "defaultReps": 6,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 47.5,
+              "excelL": 6,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -469,8 +469,8 @@
               "recRepsText": "5–6",
               "defaultWeight": 47.5,
               "defaultReps": 6,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 47.5,
+              "excelL": 6,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -483,8 +483,8 @@
               "recRepsText": "5–6",
               "defaultWeight": 47.5,
               "defaultReps": 6,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 47.5,
+              "excelL": 6,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -516,8 +516,8 @@
               "recRepsText": "8–12",
               "defaultWeight": 42.5,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 42.5,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -530,8 +530,8 @@
               "recRepsText": "8–12",
               "defaultWeight": 42.5,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 42.5,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -544,8 +544,8 @@
               "recRepsText": "8–12",
               "defaultWeight": 42.5,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 42.5,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -577,8 +577,8 @@
               "recRepsText": "8–12",
               "defaultWeight": 2,
               "defaultReps": 8,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 2,
+              "excelL": 8,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -591,8 +591,8 @@
               "recRepsText": "10–15",
               "defaultWeight": 7,
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 8,
+              "excelL": 11,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -605,8 +605,8 @@
               "recRepsText": "10–15",
               "defaultWeight": 7,
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 6,
+              "excelL": 15,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -619,10 +619,10 @@
               "recRepsText": "10–15",
               "defaultWeight": 7,
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 6,
+              "excelL": 15,
               "excelM": null,
-              "excelN": null,
+              "excelN": "rir说不准，但第二组做到第九次就需要适当休息+蓄力，第三组第七次就需要适当休息蓄力",
               "excelP": null
             }
           ],
@@ -652,8 +652,8 @@
               "recRepsText": "8–12",
               "defaultWeight": 40,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 40,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -666,8 +666,8 @@
               "recRepsText": "8–12",
               "defaultWeight": 40,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 40,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -680,8 +680,8 @@
               "recRepsText": "10–15",
               "defaultWeight": 40,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 40,
+              "excelL": 9,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -713,11 +713,11 @@
               "recRepsText": "10–15",
               "defaultWeight": 22.5,
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 25,
+              "excelL": 15,
               "excelM": null,
               "excelN": null,
-              "excelP": null
+              "excelP": "双手绳索球头"
             },
             {
               "row": 25,
@@ -727,11 +727,11 @@
               "recRepsText": "10–15",
               "defaultWeight": 22.5,
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 25,
+              "excelL": 11,
               "excelM": null,
-              "excelN": null,
-              "excelP": null
+              "excelN": "为什么点第一个勾也会弹到下面？直接把自动谈到下一个的设置删掉吧，不太需要\n1和2组最后几个都很吃力",
+              "excelP": "双手绳索球头"
             }
           ],
           "lastRecord": {
@@ -760,8 +760,8 @@
               "recRepsText": "10–12",
               "defaultWeight": 10,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 10,
+              "excelL": 9,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -774,10 +774,10 @@
               "recRepsText": "10–12",
               "defaultWeight": 10,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 10,
+              "excelL": 5,
               "excelM": null,
-              "excelN": null,
+              "excelN": "搞不动了，是前面太累吗？",
               "excelP": null
             }
           ],
@@ -1461,8 +1461,8 @@
             }
           ],
           "lastRecord": {
-            "dateLabel": "12-15 上肢B(轮5)",
-            "summary": "40 kg × 12 / 12 / 12",
+            "dateLabel": "第6轮 1 上肢A",
+            "summary": "40 kg × 12 / 12 / 9",
             "lastWeight": 40,
             "lastReps": 12
           }

@@ -15,6 +15,7 @@ import argparse
 import base64
 import datetime
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -22,6 +23,7 @@ import shutil
 import ssl
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -634,20 +636,85 @@ def load_local_cfg() -> dict:
 
 
 def github_api(method: str, url: str, token: str, payload=None) -> dict:
-    data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    req = urllib.request.Request(url, data=data, method=method)
-    req.add_header("Accept", "application/vnd.github+json")
-    req.add_header("Authorization", f"Bearer {token}")
-    req.add_header("User-Agent", "gym-companion-sync/1.0")
-    if data is not None:
-        req.add_header("Content-Type", "application/json")
+    data_str = json.dumps(payload, ensure_ascii=False) if payload is not None else None
+    curl_exe = shutil.which("curl.exe") or shutil.which("curl")
+    if curl_exe:
+        cmd = [
+            curl_exe,
+            "-sS",
+            "--retry",
+            "2",
+            "--max-time",
+            "30",
+            "-X",
+            method,
+            "-K",
+            "-",
+            "-w",
+            "\n__HTTP_CODE__:%{http_code}",
+        ]
+        if data_str is not None:
+            cmd.extend(["--data-binary", "@-"])
+        cfg_lines = [
+            f'url = "{url}"',
+            'header = "Accept: application/vnd.github+json"',
+            f'header = "Authorization: Bearer {token}"',
+            'header = "User-Agent: gym-companion-sync/1.0"',
+        ]
+        if data_str is not None:
+            cfg_lines.append('header = "Content-Type: application/json"')
+        # Wait: -K - and --data-binary @- cannot both read stdin! Pass config via a temp file or pass payload via temp file.
+        import tempfile
+        tmp_cfg = None
+        try:
+            with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".curl", delete=False) as tf:
+                tf.write("\n".join(cfg_lines) + "\n")
+                tmp_cfg = tf.name
+            cmd[cmd.index("-K") + 1] = tmp_cfg
+            cp = subprocess.run(
+                cmd,
+                input=data_str,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+        finally:
+            if tmp_cfg and os.path.exists(tmp_cfg):
+                os.remove(tmp_cfg)
+
+        if cp.returncode == 0 and "\n__HTTP_CODE__:" in cp.stdout:
+            body_part, code_part = cp.stdout.rsplit("\n__HTTP_CODE__:", 1)
+            code = int(code_part.strip() or "0")
+            if 200 <= code < 300:
+                return json.loads(body_part)
+            raise urllib.error.HTTPError(url, code, f"HTTP {code}: {body_part[:300]}", None, None)
+
+    data = data_str.encode("utf-8") if data_str is not None else None
     try:
         import certifi
         ssl_ctx = ssl.create_default_context(cafile=certifi.where())
     except ImportError:
         ssl_ctx = ssl.create_default_context()
-    with urllib.request.urlopen(req, timeout=20, context=ssl_ctx) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+
+    last_err = None
+    for attempt in range(1, 4):
+        req = urllib.request.Request(url, data=data, method=method)
+        req.add_header("Accept", "application/vnd.github+json")
+        req.add_header("Authorization", f"Bearer {token}")
+        req.add_header("User-Agent", "gym-companion-sync/1.0")
+        req.add_header("Connection", "close")
+        if data is not None:
+            req.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(req, timeout=30, context=ssl_ctx) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except (http.client.IncompleteRead, urllib.error.URLError, TimeoutError, OSError) as err:
+            last_err = err
+            if isinstance(err, urllib.error.HTTPError) and err.code < 500:
+                raise
+            if attempt < 3:
+                time.sleep(1.5 * attempt)
+    raise last_err
 
 
 def cmd_export(_args):

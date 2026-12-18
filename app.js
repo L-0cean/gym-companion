@@ -50,7 +50,6 @@
   let uiState = {
     currentDayId: null,
     expandedCards: {},
-    justFinishedBlockId: null,
     openGuides: {},
     openSwaps: {},
     openNotes: {},
@@ -1640,17 +1639,10 @@
       if (action === 'toggle-card') {
         el.addEventListener('click', (e) => {
           if (e.target.closest('.ex-header-btns')) return;
-          if (uiState.justFinishedBlockId && uiState.justFinishedBlockId !== blockId) {
-            delete uiState.expandedCards[uiState.justFinishedBlockId];
-            uiState.justFinishedBlockId = null;
-          }
           const workSets = block.sets.filter((s) => s.setType !== '热身' && s.setType !== '轻试');
           const allDone = (workSets.length ? workSets : block.sets).every((s) => sess.rows[String(s.row)].done);
           const cur = uiState.expandedCards[blockId] !== undefined ? uiState.expandedCards[blockId] : !allDone;
           uiState.expandedCards[blockId] = !cur;
-          if (!uiState.expandedCards[blockId] && uiState.justFinishedBlockId === blockId) {
-            uiState.justFinishedBlockId = null;
-          }
           saveUiState();
           renderWorkoutDay(dayObj);
         });
@@ -1829,9 +1821,11 @@
             r.done = true;
             r.k = null;
             r.l = sec;
+            uiState.expandedCards[blockId] = true;
+            saveUiState();
             syncBlockMetaToRows(dayObj, block, sess);
             saveLogs(true);
-            renderAll();
+            renderAllAnchored(blockId);
             startRestTimer(exInfo.restWorkSec || 60, `休息 · ${exInfo.shortName}`);
           }, !!exInfo.perSideHold);
         });
@@ -1842,6 +1836,9 @@
           const uType = (sObj.setType === '热身' || sObj.setType === '轻试') && exInfo.unitType === 'kg' ? 'kg' : exInfo.unitType;
 
           r.done = !r.done;
+          // Keep current card expanded (never auto-collapse or jump to next card when checking off sets)
+          uiState.expandedCards[blockId] = true;
+          saveUiState();
           if (r.done) {
             r.k = formatWeightForExcel(r.k, uType);
             r.l = parseNumericLevelOrWeight(r.l, sObj.defaultReps || 10);
@@ -1849,21 +1846,6 @@
             vibrate(25);
             if ('Notification' in window && Notification.permission === 'default') {
               ensureNotificationPermission(false);
-            }
-
-            // If user starts working on a new card, fold away any previous delayed-collapse finished card
-            if (uiState.justFinishedBlockId && uiState.justFinishedBlockId !== blockId) {
-              delete uiState.expandedCards[uiState.justFinishedBlockId];
-              uiState.justFinishedBlockId = null;
-            }
-
-            // Delayed collapse: when final working set is checked, KEEP card open so user can tap RIR/chip/note!
-            const workSets = block.sets.filter((s) => s.setType !== '热身' && s.setType !== '轻试');
-            const target = workSets.length ? workSets : block.sets;
-            if (target.every((s) => sess.rows[String(s.row)].done)) {
-              uiState.expandedCards[blockId] = true;
-              uiState.justFinishedBlockId = blockId;
-              saveUiState();
             }
 
             // Launch zero-switch linked rest timer!
@@ -1874,7 +1856,7 @@
           }
           syncBlockMetaToRows(dayObj, block, sess);
           saveLogs(true);
-          renderAll();
+          renderAllAnchored(blockId);
         });
       } else if (action === 'toggle-note') {
         el.addEventListener('click', () => {
@@ -1930,6 +1912,23 @@
     document.getElementById('btnPrimarySync').addEventListener('click', pushLogsToCloud);
     document.getElementById('btnCopySummary').addEventListener('click', copySummaryToClipboard);
     document.getElementById('btnExportJson').addEventListener('click', exportLogsJsonFile);
+  }
+
+  function renderAllAnchored(anchorBlockId) {
+    const findCard = (id) => {
+      if (!id) return null;
+      return Array.from(document.querySelectorAll('.ex-card[data-block]')).find((c) => c.getAttribute('data-block') === id) || null;
+    };
+    const beforeCard = findCard(anchorBlockId);
+    const beforeTop = beforeCard ? beforeCard.getBoundingClientRect().top : null;
+    renderAll();
+    if (beforeTop !== null) {
+      const afterCard = findCard(anchorBlockId);
+      if (afterCard) {
+        const delta = afterCard.getBoundingClientRect().top - beforeTop;
+        if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+      }
+    }
   }
 
   function renderAll() {
