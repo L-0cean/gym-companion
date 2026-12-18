@@ -719,6 +719,24 @@
     timerIntervalId = setInterval(tickTimer, 150);
   }
 
+  function startCardioStageTimer(minutes, stageTitle, onDoneCallback) {
+    const sec = Math.max(10, Math.round(Number(minutes) * 60));
+    clearInterval(timerIntervalId);
+    timerState = {
+      active: true,
+      mode: 'cardio',
+      label: `🏃 ${stageTitle}进行中`,
+      totalSec: sec,
+      endTimeMs: Date.now() + sec * 1000,
+      onCompleteHold: onDoneCallback
+    };
+    scheduleSwNotification(sec * 1000, '🏃 有氧分段完成！', `${stageTitle}（${minutes}分钟）已完成`);
+    vibrate(40);
+    requestWakeLock();
+    renderTimerDock();
+    timerIntervalId = setInterval(tickTimer, 200);
+  }
+
   function adjustTimer(deltaSec) {
     if (!timerState.active) return;
     timerState.endTimeMs += deltaSec * 1000;
@@ -764,6 +782,11 @@
         vibrate([180, 90, 220]);
         playChime('done');
         showToast('🔥 支撑到点！已自动勾选本组');
+        if (typeof cb === 'function') cb();
+      } else if (finishedMode === 'cardio') {
+        vibrate([180, 90, 220]);
+        playChime('done');
+        showToast('✅ 本段有氧完成，已自动勾选！');
         if (typeof cb === 'function') cb();
       } else {
         vibrate([120, 70, 120]);
@@ -962,7 +985,19 @@
     if (uiState.currentDayId === 'cardio') {
       const lines = [`【第${planState.cycle}轮 · 爬坡有氧实录】(${todayStr()})`];
       Object.values(logsState.cardioLogs || {}).forEach((c) => {
-        if (c && c.done && c.cycle === planState.cycle) {
+        if (!c || c.cycle !== planState.cycle) return;
+        if (c.stages) {
+          const stgTexts = ['warmup', 'main', 'cooldown']
+            .filter((sid) => c.stages[sid] && c.stages[sid].done)
+            .map((sid) => {
+              const s = c.stages[sid];
+              const lbl = sid === 'warmup' ? '热身' : sid === 'main' ? '主段' : '冷身';
+              return `${lbl} ${s.minutes}分@${s.speed}/${s.incline}`;
+            });
+          if (stgTexts.length > 0 || c.note) {
+            lines.push(`- ${c.label}: ${stgTexts.join(' → ')} | RPE ${c.mainRpe || ''}${c.note ? ' ｜' + c.note : ''}`);
+          }
+        } else if (c.done) {
           lines.push(`- ${c.label}: ${c.mainMinutes}min | 速度 ${c.mainSpeed} | 坡度 ${c.mainIncline} | RPE ${c.mainRpe} ${c.note ? '｜' + c.note : ''}`);
         }
       });
@@ -1080,6 +1115,56 @@
     });
   }
 
+  function ensureCardioSlotLog(slot) {
+    const cKey = `c${planState.cycle}__${slot.slotId}`;
+    const defaultStages = (slot.stages && slot.stages.length === 3) ? slot.stages : [
+      { stageId: 'warmup', label: '热身', defaultMin: 3, defaultSpeed: '4.5', defaultIncline: '2%' },
+      { stageId: 'main', label: '主段', defaultMin: 18, defaultSpeed: '5.0', defaultIncline: '5%' },
+      { stageId: 'cooldown', label: '冷身', defaultMin: 3, defaultSpeed: '3.8', defaultIncline: '0%' }
+    ];
+
+    if (!logsState.cardioLogs[cKey]) {
+      const stagesObj = {};
+      defaultStages.forEach((ds) => {
+        stagesObj[ds.stageId] = {
+          done: !!ds.doneInExcel,
+          minutes: ds.excelMin !== undefined && ds.excelMin !== null ? String(ds.excelMin) : String(ds.defaultMin),
+          speed: ds.excelSpeed || ds.defaultSpeed,
+          incline: ds.excelIncline || ds.defaultIncline
+        };
+      });
+      logsState.cardioLogs[cKey] = {
+        cycle: planState.cycle,
+        slotId: slot.slotId,
+        label: slot.label,
+        date: todayStr(),
+        done: stagesObj.main.done,
+        stages: stagesObj,
+        mainMinutes: stagesObj.main.minutes,
+        mainSpeed: stagesObj.main.speed,
+        mainIncline: stagesObj.main.incline,
+        mainRpe: slot.excelRpe || '4',
+        note: slot.excelNote || ''
+      };
+    } else {
+      const cLog = logsState.cardioLogs[cKey];
+      cLog.label = slot.label;
+      if (!cLog.stages) {
+        cLog.stages = {};
+        defaultStages.forEach((ds) => {
+          const isMain = ds.stageId === 'main';
+          cLog.stages[ds.stageId] = {
+            done: isMain ? (!!cLog.done || !!ds.doneInExcel) : !!ds.doneInExcel,
+            minutes: isMain ? String(cLog.mainMinutes || ds.excelMin || ds.defaultMin) : String(ds.excelMin || ds.defaultMin),
+            speed: isMain ? String(cLog.mainSpeed || ds.excelSpeed || ds.defaultSpeed) : String(ds.excelSpeed || ds.defaultSpeed),
+            incline: isMain ? String(cLog.mainIncline || ds.excelIncline || ds.defaultIncline) : String(ds.excelIncline || ds.defaultIncline)
+          };
+        });
+      }
+    }
+    return { cKey, cLog: logsState.cardioLogs[cKey], slotStages: defaultStages };
+  }
+
   function renderCardioView() {
     const banner = document.getElementById('dayBanner');
     const container = document.getElementById('cardsContainer');
@@ -1093,7 +1178,7 @@
     banner.innerHTML = `
       <div class="day-banner-top">
         <h1>${esc(tpl.title)}</h1>
-        <span class="day-progress-text">RPE 4–6 舒适有氧</span>
+        <span class="day-progress-text">RPE 4–5 甜点区间</span>
       </div>
       <div class="warmup-details" style="border-top:none;margin-top:2px;padding-top:0;">
         ${tpl.tips.map((t) => `<div>• ${esc(t)}</div>`).join('')}
@@ -1102,60 +1187,75 @@
 
     let html = '';
     tpl.slots.forEach((slot, idx) => {
-      const cKey = `c${planState.cycle}__${slot.slotId}`;
-      if (!logsState.cardioLogs[cKey]) {
-        logsState.cardioLogs[cKey] = {
-          cycle: planState.cycle,
-          slotId: slot.slotId,
-          label: slot.label,
-          date: todayStr(),
-          done: false,
-          mainMinutes: 30,
-          mainSpeed: '5.2',
-          mainIncline: '6%',
-          mainRpe: '5',
-          note: ''
-        };
-      }
-      const cLog = logsState.cardioLogs[cKey];
+      const { cKey, cLog, slotStages } = ensureCardioSlotLog(slot);
+      const doneStages = slotStages.filter((ds) => cLog.stages[ds.stageId] && cLog.stages[ds.stageId].done).length;
+      const allDone = doneStages === slotStages.length;
+
       html += `
-        <article class="ex-card ${cLog.done ? 'card-done' : 'card-active'}">
+        <article class="ex-card ${allDone ? 'card-done' : 'card-active'}">
           <div class="ex-card-header">
             <div class="ex-title-group">
               <div class="ex-title-row">
-                <span class="ex-index">${cLog.done ? '✓' : idx + 1}</span>
+                <span class="ex-index">${allDone ? '✓' : idx + 1}</span>
                 <h2 class="ex-name">${esc(slot.label)}</h2>
+                <span class="muscle-tag">${doneStages} / 3 段</span>
               </div>
             </div>
           </div>
           <div class="ex-card-body">
-            <div class="flash-cue">⚡ 热身 5min (0→2%) → 主段 25–30min (5–8%) → 冷身 5min (降至 0–1%)</div>
+            <div class="flash-cue">⚡ ${esc(slot.cue || '热身 3分(0→2%) → 主段 15–20分(5–6%) → 冷身 3分(0–1%)')}</div>
             <div class="sets-container">
-              <div class="set-row ${cLog.done ? 'set-done' : ''}">
-                <div class="set-label">主段</div>
-                <div class="set-inputs">
-                  <div class="stepper">
-                    <div class="step-val-wrap">
-                      <input class="step-input cardio-field" data-ckey="${esc(cKey)}" data-field="mainMinutes" inputmode="numeric" value="${esc(cLog.mainMinutes)}" />
-                      <span class="step-unit">分</span>
+              ${slotStages.map((ds) => {
+                const st = cLog.stages[ds.stageId];
+                const isWarmOrCool = ds.stageId !== 'main';
+                return `
+                  <div class="set-block ${isWarmOrCool ? 'set-warmup' : ''} ${st.done ? 'set-done' : ''}">
+                    <div class="set-row">
+                      <div class="set-label">${esc(ds.label)}</div>
+                      <div class="set-inputs">
+                        <div class="stepper">
+                          <div class="step-val-wrap">
+                            <input class="step-input cardio-stage-field" data-ckey="${esc(cKey)}" data-stage="${esc(ds.stageId)}" data-field="minutes" inputmode="numeric" value="${esc(st.minutes)}" />
+                            <span class="step-unit">分</span>
+                          </div>
+                        </div>
+                        <div class="stepper">
+                          <div class="step-val-wrap">
+                            <input class="step-input cardio-stage-field" data-ckey="${esc(cKey)}" data-stage="${esc(ds.stageId)}" data-field="speed" inputmode="decimal" value="${esc(st.speed)}" />
+                            <span class="step-unit">km/h</span>
+                          </div>
+                        </div>
+                        <div class="stepper">
+                          <div class="step-val-wrap">
+                            <input class="step-input cardio-stage-field" data-ckey="${esc(cKey)}" data-stage="${esc(ds.stageId)}" data-field="incline" value="${esc(st.incline)}" />
+                            <span class="step-unit">坡度</span>
+                          </div>
+                        </div>
+                      </div>
+                      <button class="check-btn cardio-stage-done" data-ckey="${esc(cKey)}" data-stage="${esc(ds.stageId)}" aria-label="完成本段">✓</button>
+                    </div>
+                    <div class="cardio-timer-bar">
+                      <button type="button" class="cardio-timer-btn" data-ckey="${esc(cKey)}" data-stage="${esc(ds.stageId)}" data-label="${esc(ds.label)}">
+                        ⏱ 启动 ${esc(st.minutes)} 分钟${esc(ds.label)}倒计时
+                      </button>
                     </div>
                   </div>
-                  <div class="stepper">
-                    <div class="step-val-wrap">
-                      <input class="step-input cardio-field" data-ckey="${esc(cKey)}" data-field="mainSpeed" inputmode="decimal" value="${esc(cLog.mainSpeed)}" />
-                      <span class="step-unit">km/h</span>
-                    </div>
-                  </div>
-                  <div class="stepper">
-                    <div class="step-val-wrap">
-                      <input class="step-input cardio-field" data-ckey="${esc(cKey)}" data-field="mainIncline" value="${esc(cLog.mainIncline)}" />
-                      <span class="step-unit">坡度</span>
-                    </div>
-                  </div>
-                </div>
-                <button class="check-btn cardio-done-btn" data-ckey="${esc(cKey)}">✓</button>
-              </div>
+                `;
+              }).join('')}
             </div>
+
+            <div class="rir-row" style="margin-top:10px;">
+              <span class="rir-label">体感 RPE</span>
+              ${[
+                { val: '3', txt: '3 轻松' },
+                { val: '4', txt: '4 舒服' },
+                { val: '5', txt: '5 微喘' },
+                { val: '6', txt: '6 偏累' }
+              ].map((opt) => `
+                <button type="button" class="rir-pill cardio-rpe-btn ${String(cLog.mainRpe) === opt.val ? 'selected' : ''}" data-ckey="${esc(cKey)}" data-rpe="${esc(opt.val)}">${esc(opt.txt)}</button>
+              `).join('')}
+            </div>
+
             <div class="note-area">
               <input class="note-input cardio-field" style="min-height:38px" data-ckey="${esc(cKey)}" data-field="note" placeholder="平均心率 / 最高心率 / 体感备注..." value="${esc(cLog.note)}" />
             </div>
@@ -1166,6 +1266,67 @@
 
     container.innerHTML = html;
 
+    container.querySelectorAll('.cardio-stage-field').forEach((inp) => {
+      inp.addEventListener('change', () => {
+        const ck = inp.getAttribute('data-ckey');
+        const stgId = inp.getAttribute('data-stage');
+        const fd = inp.getAttribute('data-field');
+        const cLog = logsState.cardioLogs[ck];
+        cLog.stages[stgId][fd] = inp.value;
+        if (stgId === 'main') {
+          if (fd === 'minutes') cLog.mainMinutes = inp.value;
+          if (fd === 'speed') cLog.mainSpeed = inp.value;
+          if (fd === 'incline') cLog.mainIncline = inp.value;
+        }
+        cLog.date = todayStr();
+        saveLogs(true);
+        if (fd === 'minutes') renderCardioView();
+      });
+    });
+
+    container.querySelectorAll('.cardio-stage-done').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ck = btn.getAttribute('data-ckey');
+        const stgId = btn.getAttribute('data-stage');
+        const cLog = logsState.cardioLogs[ck];
+        cLog.stages[stgId].done = !cLog.stages[stgId].done;
+        if (stgId === 'main') cLog.done = cLog.stages[stgId].done;
+        cLog.date = todayStr();
+        vibrate(25);
+        saveLogs(true);
+        renderAll();
+      });
+    });
+
+    container.querySelectorAll('.cardio-timer-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ck = btn.getAttribute('data-ckey');
+        const stgId = btn.getAttribute('data-stage');
+        const lbl = btn.getAttribute('data-label');
+        const cLog = logsState.cardioLogs[ck];
+        const mins = parseNumericLevelOrWeight(cLog.stages[stgId].minutes, stgId === 'main' ? 18 : 3);
+        startCardioStageTimer(mins, `${lbl}（${cLog.stages[stgId].speed}km/h · ${cLog.stages[stgId].incline}）`, () => {
+          cLog.stages[stgId].done = true;
+          if (stgId === 'main') cLog.done = true;
+          cLog.date = todayStr();
+          saveLogs(true);
+          renderAll();
+        });
+      });
+    });
+
+    container.querySelectorAll('.cardio-rpe-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ck = btn.getAttribute('data-ckey');
+        const rpe = btn.getAttribute('data-rpe');
+        logsState.cardioLogs[ck].mainRpe = rpe;
+        logsState.cardioLogs[ck].date = todayStr();
+        vibrate(15);
+        saveLogs(true);
+        renderCardioView();
+      });
+    });
+
     container.querySelectorAll('.cardio-field').forEach((inp) => {
       inp.addEventListener('change', () => {
         const ck = inp.getAttribute('data-ckey');
@@ -1173,17 +1334,6 @@
         logsState.cardioLogs[ck][fd] = inp.value;
         logsState.cardioLogs[ck].date = todayStr();
         saveLogs(true);
-      });
-    });
-
-    container.querySelectorAll('.cardio-done-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const ck = btn.getAttribute('data-ckey');
-        logsState.cardioLogs[ck].done = !logsState.cardioLogs[ck].done;
-        logsState.cardioLogs[ck].date = todayStr();
-        vibrate(30);
-        saveLogs(true);
-        renderAll();
       });
     });
   }

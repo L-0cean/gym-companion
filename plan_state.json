@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "cycle": 6,
-  "generatedAt": "2026-12-18T18:20:38+08:00",
+  "generatedAt": "2026-12-18T18:52:49+08:00",
   "recommendedDay": "2 下肢A",
   "exerciseHistory": {
     "杠铃卧推": {
@@ -2030,23 +2030,102 @@
   ],
   "cardioTemplate": {
     "sheetName": "穿插 爬坡有氧",
-    "title": "穿插 · 爬坡有氧（非腿日灵活穿插）",
+    "title": "穿插 · 爬坡有氧（推荐上肢后，休息日纯休息）",
     "tips": [
-      "热身 5 分钟：速度 4.0→4.8 km/h，坡度 0→2%（RPE 2–3）",
-      "正式爬坡 25–30 分钟：速度 4.8–5.5 km/h，坡度 5–8%（RPE 4–6）",
-      "冷身 5 分钟：减速至 3.5–4.5 km/h，坡度降至 0–1%（勿用 5% 冷身）",
-      "熟悉拉伸 5–10 分钟：舒适牵拉即可，冬季太冷或忙可跳过有氧"
+      "黄金位置：仅在「上肢 A / 上肢 B」练完顺手加（每周 1–2 次足够），休息日彻底休息不进馆",
+      "三段甜点：热身 3分(4.5km/h·2%) → 主段 15–20分(5.0km/h·5–6%，RPE 4–5) → 冷身 3分(3.8km/h·0%)",
+      "独立有氧上限可做 25–30 分钟主段（坡度 5–8%）；冷身务必降到 0–1%，不要踩 5% 冷身"
     ],
     "slots": [
       {
         "slotId": "cardio_1",
-        "label": "穿插有氧 1（上A/下A后）",
-        "mainRow": 6
+        "label": "穿插有氧 1（推荐上肢 A 后）",
+        "cue": "甜点节奏：热身 3分(0→2%) → 主段 15–20分(5–6% · RPE 4–5) → 冷身 3分(0–1%)",
+        "stages": [
+          {
+            "stageId": "warmup",
+            "label": "热身",
+            "row": 5,
+            "defaultMin": 3,
+            "defaultSpeed": "4.5",
+            "defaultIncline": "2%",
+            "doneInExcel": false,
+            "excelMin": null,
+            "excelSpeed": null,
+            "excelIncline": null
+          },
+          {
+            "stageId": "main",
+            "label": "主段",
+            "row": 6,
+            "defaultMin": 18,
+            "defaultSpeed": "5.0",
+            "defaultIncline": "5%",
+            "doneInExcel": true,
+            "excelMin": "25",
+            "excelSpeed": "5.6",
+            "excelIncline": "8%"
+          },
+          {
+            "stageId": "cooldown",
+            "label": "冷身",
+            "row": 7,
+            "defaultMin": 3,
+            "defaultSpeed": "3.8",
+            "defaultIncline": "0%",
+            "doneInExcel": false,
+            "excelMin": null,
+            "excelSpeed": null,
+            "excelIncline": null
+          }
+        ],
+        "excelRpe": "5",
+        "excelNote": "时间是按照底线来的，其他都是按照上限来的，热死5，主线25，冷身5，心率基本在143上下"
       },
       {
         "slotId": "cardio_2",
-        "label": "穿插有氧 2（下肢B前从轻）",
-        "mainRow": 10
+        "label": "穿插有氧 2（推荐上肢 B 后从轻）",
+        "cue": "隔日还有下肢 B：热身 3分(0→2%) → 主段 15分(5% · RPE 4) → 冷身 3分(0–1%)",
+        "stages": [
+          {
+            "stageId": "warmup",
+            "label": "热身",
+            "row": 9,
+            "defaultMin": 3,
+            "defaultSpeed": "4.5",
+            "defaultIncline": "2%",
+            "doneInExcel": false,
+            "excelMin": null,
+            "excelSpeed": null,
+            "excelIncline": null
+          },
+          {
+            "stageId": "main",
+            "label": "主段",
+            "row": 10,
+            "defaultMin": 15,
+            "defaultSpeed": "5.0",
+            "defaultIncline": "5%",
+            "doneInExcel": false,
+            "excelMin": null,
+            "excelSpeed": null,
+            "excelIncline": null
+          },
+          {
+            "stageId": "cooldown",
+            "label": "冷身",
+            "row": 11,
+            "defaultMin": 3,
+            "defaultSpeed": "3.8",
+            "defaultIncline": "0%",
+            "doneInExcel": false,
+            "excelMin": null,
+            "excelSpeed": null,
+            "excelIncline": null
+          }
+        ],
+        "excelRpe": "",
+        "excelNote": ""
       }
     ]
   }

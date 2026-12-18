@@ -488,8 +488,47 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
 
     rec_day = next((d["id"] for d in days if not d["completedInExcel"]), WORKOUT_SHEETS[0])
 
+    cardio_slots = [
+        {
+            "slotId": "cardio_1",
+            "label": "穿插有氧 1（推荐上肢 A 后）",
+            "cue": "甜点节奏：热身 3分(0→2%) → 主段 15–20分(5–6% · RPE 4–5) → 冷身 3分(0–1%)",
+            "stages": [
+                {"stageId": "warmup", "label": "热身", "row": 5, "defaultMin": 3, "defaultSpeed": "4.5", "defaultIncline": "2%"},
+                {"stageId": "main", "label": "主段", "row": 6, "defaultMin": 18, "defaultSpeed": "5.0", "defaultIncline": "5%"},
+                {"stageId": "cooldown", "label": "冷身", "row": 7, "defaultMin": 3, "defaultSpeed": "3.8", "defaultIncline": "0%"},
+            ],
+        },
+        {
+            "slotId": "cardio_2",
+            "label": "穿插有氧 2（推荐上肢 B 后从轻）",
+            "cue": "隔日还有下肢 B：热身 3分(0→2%) → 主段 15分(5% · RPE 4) → 冷身 3分(0–1%)",
+            "stages": [
+                {"stageId": "warmup", "label": "热身", "row": 9, "defaultMin": 3, "defaultSpeed": "4.5", "defaultIncline": "2%"},
+                {"stageId": "main", "label": "主段", "row": 10, "defaultMin": 15, "defaultSpeed": "5.0", "defaultIncline": "5%"},
+                {"stageId": "cooldown", "label": "冷身", "row": 11, "defaultMin": 3, "defaultSpeed": "3.8", "defaultIncline": "0%"},
+            ],
+        },
+    ]
+    if "穿插 爬坡有氧" in wb.sheetnames:
+        ws_c = wb["穿插 爬坡有氧"]
+        for sl in cardio_slots:
+            main_r = sl["stages"][1]["row"]
+            sl["excelRpe"] = str(ws_c.cell(main_r, 10).value or "").strip()
+            sl["excelNote"] = str(ws_c.cell(main_r, 11).value or "").strip()
+            for stg in sl["stages"]:
+                r_c = stg["row"]
+                g_v = clean_num(ws_c.cell(r_c, 7).value)
+                h_v = ws_c.cell(r_c, 8).value
+                i_v = ws_c.cell(r_c, 9).value
+                has_done = any(v is not None and str(v).strip() != "" for v in (g_v, h_v, i_v))
+                stg["doneInExcel"] = has_done
+                stg["excelMin"] = g_v if g_v is not None and str(g_v).strip() != "" else None
+                stg["excelSpeed"] = str(h_v).strip() if h_v is not None and str(h_v).strip() != "" else None
+                stg["excelIncline"] = str(i_v).strip() if i_v is not None and str(i_v).strip() != "" else None
+
     plan_obj = {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "cycle": cycle,
         "generatedAt": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(timespec="seconds"),
         "recommendedDay": rec_day,
@@ -497,17 +536,13 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
         "days": days,
         "cardioTemplate": {
             "sheetName": "穿插 爬坡有氧",
-            "title": "穿插 · 爬坡有氧（非腿日灵活穿插）",
+            "title": "穿插 · 爬坡有氧（推荐上肢后，休息日纯休息）",
             "tips": [
-                "热身 5 分钟：速度 4.0→4.8 km/h，坡度 0→2%（RPE 2–3）",
-                "正式爬坡 25–30 分钟：速度 4.8–5.5 km/h，坡度 5–8%（RPE 4–6）",
-                "冷身 5 分钟：减速至 3.5–4.5 km/h，坡度降至 0–1%（勿用 5% 冷身）",
-                "熟悉拉伸 5–10 分钟：舒适牵拉即可，冬季太冷或忙可跳过有氧",
+                "黄金位置：仅在「上肢 A / 上肢 B」练完顺手加（每周 1–2 次足够），休息日彻底休息不进馆",
+                "三段甜点：热身 3分(4.5km/h·2%) → 主段 15–20分(5.0km/h·5–6%，RPE 4–5) → 冷身 3分(3.8km/h·0%)",
+                "独立有氧上限可做 25–30 分钟主段（坡度 5–8%）；冷身务必降到 0–1%，不要踩 5% 冷身",
             ],
-            "slots": [
-                {"slotId": "cardio_1", "label": "穿插有氧 1（上A/下A后）", "mainRow": 6},
-                {"slotId": "cardio_2", "label": "穿插有氧 2（下肢B前从轻）", "mainRow": 10},
-            ],
+            "slots": cardio_slots,
         },
     }
     return plan_obj
@@ -563,33 +598,62 @@ def apply_logs_to_excel(logs_obj: dict, xlsx_path: str = MASTER_XLSX, mirror_pat
         if sheet_changed and sheet_name not in touched_sheets:
             touched_sheets.append(sheet_name)
 
-    # Cardio logs writeback
+    # Cardio logs writeback (supports 3 stages: warmup / main / cooldown + legacy fields)
     cardio_logs = logs_obj.get("cardioLogs", {})
     if "穿插 爬坡有氧" in wb.sheetnames:
         ws_c = wb["穿插 爬坡有氧"]
-        slot_row_map = {"cardio_1": 6, "cardio_2": 10}
+        slot_stage_rows = {
+            "cardio_1": {"warmup": 5, "main": 6, "cooldown": 7},
+            "cardio_2": {"warmup": 9, "main": 10, "cooldown": 11},
+        }
         for c_key, c_data in cardio_logs.items():
-            if not c_data or not c_data.get("done"):
+            if not c_data:
                 continue
             if int(c_data.get("cycle", current_cycle)) != current_cycle:
                 continue
-            target_row = slot_row_map.get(c_data.get("slotId"))
-            if not target_row:
+            stage_rows = slot_stage_rows.get(c_data.get("slotId"))
+            if not stage_rows:
                 continue
-            mapping = [
-                (7, clean_num(c_data.get("mainMinutes"))),
-                (8, c_data.get("mainSpeed")),
-                (9, c_data.get("mainIncline")),
-                (10, c_data.get("mainRpe")),
-                (11, c_data.get("note")),
-            ]
-            for col_idx, val in mapping:
-                if val is not None and str(val).strip() != "":
-                    if ws_c.cell(target_row, col_idx).value != val:
-                        ws_c.cell(target_row, col_idx).value = val
-                        updated_cells += 1
-                        if "穿插 爬坡有氧" not in touched_sheets:
-                            touched_sheets.append("穿插 爬坡有氧")
+
+            stages_obj = c_data.get("stages")
+            if isinstance(stages_obj, dict) and stages_obj:
+                for stg_id, target_row in stage_rows.items():
+                    stg = stages_obj.get(stg_id) or {}
+                    if not stg.get("done"):
+                        continue
+                    mapping = [
+                        (7, clean_num(stg.get("minutes"))),
+                        (8, stg.get("speed")),
+                        (9, stg.get("incline")),
+                    ]
+                    if stg_id == "main":
+                        mapping.extend([
+                            (10, c_data.get("mainRpe")),
+                            (11, c_data.get("note")),
+                        ])
+                    for col_idx, val in mapping:
+                        if val is not None and str(val).strip() != "":
+                            if ws_c.cell(target_row, col_idx).value != val:
+                                ws_c.cell(target_row, col_idx).value = val
+                                updated_cells += 1
+                                if "穿插 爬坡有氧" not in touched_sheets:
+                                    touched_sheets.append("穿插 爬坡有氧")
+            elif c_data.get("done"):
+                target_row = stage_rows["main"]
+                mapping = [
+                    (7, clean_num(c_data.get("mainMinutes"))),
+                    (8, c_data.get("mainSpeed")),
+                    (9, c_data.get("mainIncline")),
+                    (10, c_data.get("mainRpe")),
+                    (11, c_data.get("note")),
+                ]
+                for col_idx, val in mapping:
+                    if val is not None and str(val).strip() != "":
+                        if ws_c.cell(target_row, col_idx).value != val:
+                            ws_c.cell(target_row, col_idx).value = val
+                            updated_cells += 1
+                            if "穿插 爬坡有氧" not in touched_sheets:
+                                touched_sheets.append("穿插 爬坡有氧")
 
     # Integrity checks before saving
     formal_sum = sum(
@@ -1201,6 +1265,32 @@ def apply_close_round(xlsx_path: str = MASTER_XLSX, deload: bool = False, force:
 
     if "穿插 爬坡有氧" in wb.sheetnames:
         ws_c = wb["穿插 爬坡有氧"]
+        # Archive any logged cardio stages into 历史训练实录 before clearing
+        cardio_blocks = [
+            ("穿插有氧1", [("热身", 5), ("正式爬坡", 6), ("冷身", 7)]),
+            ("穿插有氧2", [("热身", 9), ("正式爬坡", 10), ("冷身", 11)]),
+        ]
+        for c_title, stage_rows in cardio_blocks:
+            stage_strs = []
+            c_rpe = ws_c.cell(stage_rows[1][1], 10).value
+            c_note = ws_c.cell(stage_rows[1][1], 11).value
+            for s_lbl, r_c in stage_rows:
+                g_v = ws_c.cell(r_c, 7).value
+                h_v = ws_c.cell(r_c, 8).value
+                i_v = ws_c.cell(r_c, 9).value
+                if any(v is not None and str(v).strip() != "" for v in (g_v, h_v, i_v)):
+                    stage_strs.append(f"{s_lbl}:{g_v or ''}分@{h_v or ''}/{i_v or ''}")
+            if stage_strs:
+                cur_r += 1
+                ws_hist.cell(cur_r, 1).value = f"{today_d}｜自主有氧(轮{summary['currentCycle']})"
+                ws_hist.cell(cur_r, 3).value = c_title
+                ws_hist.cell(cur_r, 4).value = "有氧"
+                ws_hist.cell(cur_r, 8).value = " → ".join(stage_strs)
+                ws_hist.cell(cur_r, 10).value = c_rpe
+                ws_hist.cell(cur_r, 12).value = c_note
+                ws_hist.cell(cur_r, 13).value = "已记录"
+                appended_rows += 1
+
         for r in range(5, 13):
             for c in range(7, 12):
                 cell = ws_c.cell(r, c)

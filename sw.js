@@ -1,10 +1,10 @@
-const CACHE_NAME = 'gym-companion-v8';
+const CACHE_NAME = 'gym-companion-v9';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=8',
-  './exercises_db.js?v=8',
-  './app.js?v=8',
+  './styles.css?v=9',
+  './exercises_db.js?v=9',
+  './app.js?v=9',
   './plan_state.json',
   './manifest.json',
   './icon.svg'
