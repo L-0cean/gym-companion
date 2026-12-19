@@ -407,8 +407,9 @@
       logsState.sessions[key] = {
         cycle: planState.cycle,
         sheetName: dayObj.id,
-        date: todayStr(),
+        date: '',
         durationSec: 0,
+        totalRestSec: 0,
         updatedAt: null,
         warmupNote: dayObj.excelWarmupNote || '',
         stretchNote: dayObj.excelStretchNote || '',
@@ -417,6 +418,7 @@
       };
     }
     const sess = logsState.sessions[key];
+    if (sess.totalRestSec === undefined) sess.totalRestSec = 0;
     if (sess.warmupNote === undefined) sess.warmupNote = dayObj.excelWarmupNote || '';
     else if (!sess.warmupNote && dayObj.excelWarmupNote) sess.warmupNote = dayObj.excelWarmupNote;
     if (sess.stretchNote === undefined) sess.stretchNote = dayObj.excelStretchNote || '';
@@ -679,15 +681,27 @@
     }
   }
 
+  function formatShortDuration(sec) {
+    const s = Math.max(0, Math.round(sec || 0));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    if (m === 0) return `${r}秒`;
+    if (r === 0) return `${m}分`;
+    return `${m}分${String(r).padStart(2, '0')}秒`;
+  }
+
   // ---------- Rest & Isometric Hold Timer ----------
   function startRestTimer(seconds, contextLabel) {
     clearInterval(timerIntervalId);
+    const nowMs = Date.now();
     timerState = {
       active: true,
       mode: 'rest',
       label: contextLabel || '组间休息',
       totalSec: seconds,
-      endTimeMs: Date.now() + seconds * 1000,
+      startedAtMs: nowMs,
+      endTimeMs: nowMs + seconds * 1000,
+      dayId: uiState.currentDayId,
       onCompleteHold: null
     };
     scheduleSwNotification(seconds * 1000, '⚡ 休息结束！', `${timerState.label} 已到点，准备下一组`);
@@ -750,30 +764,63 @@
     }
   }
 
-  function skipTimerWithUndo() {
-    if (!timerState.active) return;
-    skippedTimerBackup = { ...timerState };
-    stopTimer(false);
-    showToastWithAction('已跳过休息计时', '↩ 撤销', () => {
-      if (skippedTimerBackup && skippedTimerBackup.endTimeMs > Date.now()) {
-        timerState = { ...skippedTimerBackup };
-        skippedTimerBackup = null;
-        const remMs = timerState.endTimeMs - Date.now();
-        scheduleSwNotification(remMs, '⚡ 休息结束！', `${timerState.label} 已到点，准备下一组`);
-        renderTimerDock();
-        clearInterval(timerIntervalId);
-        timerIntervalId = setInterval(tickTimer, 200);
-      } else {
-        showToast('原倒计时已自然到点');
-      }
-    });
+  function commitElapsedRestIfAny() {
+    if (timerState.mode !== 'rest' || !timerState.startedAtMs || !planState) return { addedSec: 0, totalSec: 0, dayKey: null };
+    const elapsed = Math.min(900, Math.max(1, Math.round((Date.now() - timerState.startedAtMs) / 1000)));
+    const targetDayId = timerState.dayId || uiState.currentDayId;
+    if (!targetDayId || targetDayId === 'cardio') return { addedSec: elapsed, totalSec: elapsed, dayKey: null };
+    const sKey = sessionKeyFor(targetDayId);
+    const sess = logsState.sessions[sKey];
+    if (!sess) return { addedSec: elapsed, totalSec: elapsed, dayKey: null };
+    sess.totalRestSec = (sess.totalRestSec || 0) + elapsed;
+    saveLogs(true);
+    return { addedSec: elapsed, totalSec: sess.totalRestSec, dayKey: sKey };
   }
 
-  function stopTimer(playAlert = false) {
+  function skipTimerWithUndo() {
+    if (!timerState.active) return;
+    const backup = { ...timerState };
+    const restCommit = timerState.mode === 'rest' ? commitElapsedRestIfAny() : { addedSec: 0, totalSec: 0, dayKey: null };
+    skippedTimerBackup = { ...backup, restCommit };
+    stopTimer(false, false);
+    if (backup.mode === 'rest') {
+      const msg = restCommit.dayKey
+        ? `✓ 本组实歇 ${formatShortDuration(restCommit.addedSec)}（累计组休 ${formatShortDuration(restCommit.totalSec)}）`
+        : `✓ 本段实歇 ${formatShortDuration(restCommit.addedSec)}`;
+      updateBannerRestDisplay();
+      showToastWithAction(msg, '↩ 撤销', () => {
+        if (skippedTimerBackup && skippedTimerBackup.endTimeMs > Date.now()) {
+          if (skippedTimerBackup.restCommit && skippedTimerBackup.restCommit.dayKey && logsState.sessions[skippedTimerBackup.restCommit.dayKey]) {
+            const s = logsState.sessions[skippedTimerBackup.restCommit.dayKey];
+            s.totalRestSec = Math.max(0, (s.totalRestSec || 0) - skippedTimerBackup.restCommit.addedSec);
+            saveLogs(true);
+            updateBannerRestDisplay();
+          }
+          timerState = { ...skippedTimerBackup };
+          skippedTimerBackup = null;
+          const remMs = timerState.endTimeMs - Date.now();
+          scheduleSwNotification(remMs, '⚡ 休息结束！', `${timerState.label} 已到点，准备下一组`);
+          renderTimerDock();
+          clearInterval(timerIntervalId);
+          timerIntervalId = setInterval(tickTimer, 200);
+        } else {
+          showToast('原倒计时已自然到点');
+        }
+      });
+    } else {
+      showToast('已结束本段计时');
+    }
+  }
+
+  function stopTimer(playAlert = false, recordRest = true) {
     clearInterval(timerIntervalId);
     cancelSwNotification();
     const finishedMode = timerState.mode;
     const cb = timerState.onCompleteHold;
+    let restInfo = null;
+    if (playAlert && recordRest && finishedMode === 'rest') {
+      restInfo = commitElapsedRestIfAny();
+    }
     timerState.active = false;
     document.getElementById('timerDock').classList.add('hidden');
 
@@ -791,9 +838,20 @@
       } else {
         vibrate([120, 70, 120]);
         playChime('rest');
-        showToast('⚡ 休息结束，准备下一组！');
+        const tail = restInfo && restInfo.dayKey ? `（累计组休 ${formatShortDuration(restInfo.totalSec)}）` : '';
+        showToast(`⚡ 休息结束，准备下一组！${tail}`);
+        updateBannerRestDisplay();
       }
     }
+  }
+
+  function updateBannerRestDisplay() {
+    const el = document.getElementById('bannerRestBadge');
+    if (!el || !planState || !uiState.currentDayId || uiState.currentDayId === 'cardio') return;
+    const sess = logsState.sessions[sessionKeyFor(uiState.currentDayId)];
+    const sec = (sess && sess.totalRestSec) || 0;
+    el.textContent = sec > 0 ? `累计组休 ${formatShortDuration(sec)}` : '';
+    el.classList.toggle('hidden', sec <= 0);
   }
 
   function tickTimer() {
@@ -843,10 +901,22 @@
     const remSec = remMs / 1000;
     const digitsEl = document.getElementById('timerDigits');
     const fillEl = document.getElementById('timerProgressFill');
+    const subEl = document.getElementById('timerSubMeta');
     if (digitsEl) digitsEl.textContent = formatMMSS(remSec);
     if (fillEl) {
       const pct = Math.max(0, Math.min(100, (remSec / Math.max(1, timerState.totalSec)) * 100));
       fillEl.style.width = `${pct}%`;
+    }
+    if (subEl) {
+      if (timerState.mode === 'rest' && timerState.startedAtMs) {
+        const elapsed = Math.max(0, Math.floor((Date.now() - timerState.startedAtMs) / 1000));
+        const sKey = sessionKeyFor(timerState.dayId || uiState.currentDayId);
+        const sess = logsState.sessions[sKey];
+        const prevRest = (sess && sess.totalRestSec) || 0;
+        subEl.textContent = `已歇 ${formatMMSS(elapsed)} · 累计组休 ${formatShortDuration(prevRest + elapsed)}`;
+      } else {
+        subEl.textContent = '';
+      }
     }
   }
 
@@ -1007,7 +1077,9 @@
     if (!dayObj) return '';
     const sess = ensureDaySession(dayObj);
     const min = Math.round((getTotalStopwatchSec() || sess.durationSec || 0) / 60);
-    const lines = [`【第${planState.cycle}轮 · ${dayObj.id}】(${sess.date || todayStr()}${min ? ` · 耗时约${min}min` : ''})`];
+    const restMin = Math.round((sess.totalRestSec || 0) / 60);
+    const timeMeta = `${min ? ` · 总耗时约${min}min` : ''}${restMin ? ` · 累计组休${restMin}min` : ''}`;
+    const lines = [`【第${planState.cycle}轮 · ${dayObj.id}】(${sess.date || todayStr()}${timeMeta})`];
     if (sess.warmupNote && sess.warmupNote.trim()) {
       lines.push(`- 🔥 练前热身：${sess.warmupNote.trim()}`);
     }
@@ -1062,7 +1134,7 @@
     });
     if (formalSets.length === 0) return false;
     const doneCount = formalSets.filter((s) => sess.rows[String(s.row)] && sess.rows[String(s.row)].done).length;
-    return dayObj.completedInExcel || doneCount >= Math.max(1, formalSets.length - 2);
+    return dayObj.completedInExcel || doneCount >= formalSets.length;
   }
 
   function computeActiveCardFocus(dayObj, sess) {
@@ -1364,8 +1436,9 @@
     banner.innerHTML = `
       <div class="day-banner-top">
         <h1>${esc(dayObj.title)}</h1>
-        <div style="display:flex;align-items:center;gap:6px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
           ${orderChanged ? `<button class="reset-order-link" id="btnResetOrder">↺ 恢复原顺序</button>` : ''}
+          <span class="day-progress-text ${sess.totalRestSec > 0 ? '' : 'hidden'}" id="bannerRestBadge" style="color:#34d399;font-size:12px;">${sess.totalRestSec > 0 ? `累计组休 ${formatShortDuration(sess.totalRestSec)}` : ''}</span>
           <span class="day-progress-text">正式组 ${formalDone} / ${formalTotal}</span>
         </div>
       </div>
@@ -2135,8 +2208,8 @@
     }
 
     // Global timer & topbar listeners
-    document.getElementById('btnTimerMinus').addEventListener('click', () => adjustTimer(-15));
-    document.getElementById('btnTimerPlus').addEventListener('click', () => adjustTimer(30));
+    document.getElementById('btnTimerMinus').addEventListener('click', () => adjustTimer(-10));
+    document.getElementById('btnTimerPlus').addEventListener('click', () => adjustTimer(10));
     document.getElementById('btnTimerSkip').addEventListener('click', () => skipTimerWithUndo());
     window.addEventListener('online', () => {
       if (syncCfg.dirty && syncCfg.gistId && syncCfg.token) {

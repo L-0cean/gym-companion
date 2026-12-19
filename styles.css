@@ -1077,6 +1077,13 @@ button, input, textarea {
   letter-spacing: 0.5px;
 }
 
+.timer-submeta {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
 .timer-controls {
   display: flex;
   align-items: center;
@@ -1094,13 +1101,14 @@ button, input, textarea {
   cursor: pointer;
 }
 
-.t-btn-skip {
-  margin-left: 6px;
-  padding: 0 10px;
-  background: rgba(239, 68, 68, 0.13);
-  border-color: rgba(239, 68, 68, 0.3);
-  color: #fca5a5;
-  font-size: 12px;
+.t-btn-skip,
+.t-btn-finish {
+  margin-left: 4px;
+  padding: 0 11px;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+  font-size: 12.5px;
 }
 
 .toast-undo-btn {

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "cycle": 6,
-  "generatedAt": "2026-12-18T18:52:49+08:00",
-  "recommendedDay": "2 下肢A",
+  "generatedAt": "2026-12-19T17:47:42+08:00",
+  "recommendedDay": "3 上肢B",
   "exerciseHistory": {
     "杠铃卧推": {
       "dateLabel": "第6轮 1 上肢A",
@@ -77,9 +77,9 @@
       "lastReps": null
     },
     "杠铃深蹲": {
-      "dateLabel": "12-12 下肢A(轮5)",
-      "summary": "57.5 kg × 6 / 6 / 7",
-      "lastWeight": 57.5,
+      "dateLabel": "第6轮 2 下肢A",
+      "summary": "60 kg × 6 / 6 / 6",
+      "lastWeight": 60,
       "lastReps": 6
     },
     "倒蹬腿举机": {
@@ -113,16 +113,16 @@
       "lastReps": 15
     },
     "下斜板卷腹": {
-      "dateLabel": "12-12 下肢A(轮5)",
-      "summary": "5格 × 15 / 15",
-      "lastWeight": "5格",
+      "dateLabel": "第6轮 2 下肢A",
+      "summary": "6格 × 15 / 15 / 15",
+      "lastWeight": "6格",
       "lastReps": 15
     },
     "平板支撑": {
-      "dateLabel": "12-12 下肢A(轮5)",
-      "summary": "自重 × 40",
-      "lastWeight": "自重",
-      "lastReps": 40
+      "dateLabel": "第6轮 2 下肢A",
+      "summary": "45 / 45秒",
+      "lastWeight": null,
+      "lastReps": 45
     },
     "前置中立握双哑铃推举": {
       "dateLabel": "10-19 第2周周一",
@@ -275,14 +275,14 @@
       "lastReps": null
     },
     "原地分腿蹲（私教版）": {
-      "dateLabel": "12-12 下肢A(轮5)",
-      "summary": "12 kg × 10 / 10",
-      "lastWeight": 12,
+      "dateLabel": "第6轮 2 下肢A",
+      "summary": "14 kg × 10 / 10",
+      "lastWeight": 14,
       "lastReps": 10
     },
     "俯卧腿弯举": {
-      "dateLabel": "12-16 下肢B(轮5)",
-      "summary": "40 kg × 12 / 10",
+      "dateLabel": "第6轮 2 下肢A",
+      "summary": "40 kg × 12 / 12",
       "lastWeight": 40,
       "lastReps": 12
     },
@@ -353,9 +353,9 @@
       "lastReps": 45
     },
     "史密斯机单腿提踵（垫高）／替代提踵": {
-      "dateLabel": "12-12 下肢A(轮5)",
-      "summary": "30 kg × 15 / 15",
-      "lastWeight": 30,
+      "dateLabel": "第6轮 2 下肢A",
+      "summary": "32.5 kg × 15 / 15",
+      "lastWeight": 32.5,
       "lastReps": 15
     },
     "坐姿腿弯举": {
@@ -834,9 +834,9 @@
         "训练前自检：胸廓与骨盆自然叠放、腹部稳住；按当前动作调整肩胛和肘部轨迹，不要把「挺胸」做成挺腰，也别持续锁死肩胛。先轻试、学动作，再增加重量。",
         "负荷原则：主项稍重、RIR 2–3；辅助中等重量、次数稍多、RIR 2–3；不追求强制力竭，动作质量和关节舒适优先。"
       ],
-      "excelWarmupNote": "",
-      "excelStretchNote": "",
-      "completedInExcel": false,
+      "excelWarmupNote": "自重深蹲热身15\n加一些拉伸",
+      "excelStretchNote": "跟视频腿部静态拉伸（跑步版）5–10min\n这次练腿似乎又没有大量出汗",
+      "completedInExcel": true,
       "formalTotal": 14,
       "exercises": [
         {
@@ -858,8 +858,8 @@
               "recRepsText": "8",
               "defaultWeight": 20,
               "defaultReps": 8,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 20,
+              "excelL": 8,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -872,8 +872,8 @@
               "recRepsText": "5",
               "defaultWeight": 30,
               "defaultReps": 5,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 30,
+              "excelL": 5,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -886,8 +886,8 @@
               "recRepsText": "3",
               "defaultWeight": 40,
               "defaultReps": 3,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 40,
+              "excelL": 3,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -900,8 +900,8 @@
               "recRepsText": "5–6",
               "defaultWeight": 60,
               "defaultReps": 6,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 60,
+              "excelL": 6,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -914,8 +914,8 @@
               "recRepsText": "5–6",
               "defaultWeight": 60,
               "defaultReps": 6,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 60,
+              "excelL": 6,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -928,10 +928,10 @@
               "recRepsText": "5–6",
               "defaultWeight": 60,
               "defaultReps": 6,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 60,
+              "excelL": 6,
               "excelM": null,
-              "excelN": null,
+              "excelN": "感觉还行，今天腿状态一般，早上嗓子不太舒服。不过整体坐下来，感觉不是那种接近力竭才能完成",
               "excelP": null
             }
           ],
@@ -961,8 +961,8 @@
               "recRepsText": "8–10/腿",
               "defaultWeight": 14,
               "defaultReps": 10,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 14,
+              "excelL": 10,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -975,10 +975,10 @@
               "recRepsText": "8–10/腿",
               "defaultWeight": 14,
               "defaultReps": 10,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 14,
+              "excelL": 10,
               "excelM": null,
-              "excelN": null,
+              "excelN": "这个动作一如既往的累",
               "excelP": null
             }
           ],
@@ -1008,8 +1008,8 @@
               "recRepsText": "10–12",
               "defaultWeight": 40,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 40,
+              "excelL": 12,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1022,10 +1022,10 @@
               "recRepsText": "10–12",
               "defaultWeight": 40,
               "defaultReps": 12,
-              "excelK": null,
-              "excelL": null,
-              "excelM": null,
-              "excelN": null,
+              "excelK": 40,
+              "excelL": 12,
+              "excelM": "0",
+              "excelN": "第二组最后几个已经有点做不起来了，短暂休息蓄力都做不太动了",
               "excelP": null
             }
           ],
@@ -1055,8 +1055,8 @@
               "recRepsText": "10–15/腿",
               "defaultWeight": 32.5,
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 32.5,
+              "excelL": 15,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1069,8 +1069,8 @@
               "recRepsText": "10–15/腿",
               "defaultWeight": 32.5,
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": 32.5,
+              "excelL": 15,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1102,8 +1102,8 @@
               "recRepsText": "10–15",
               "defaultWeight": "5格",
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": "6格",
+              "excelL": 15,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1116,8 +1116,8 @@
               "recRepsText": "10–15",
               "defaultWeight": "5格",
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": "6格",
+              "excelL": 15,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1130,10 +1130,10 @@
               "recRepsText": "10–15",
               "defaultWeight": "5格",
               "defaultReps": 15,
-              "excelK": null,
-              "excelL": null,
+              "excelK": "6格",
+              "excelL": 15,
               "excelM": null,
-              "excelN": null,
+              "excelN": "最后一组做起来感觉怪怪的，总感觉找不到那种感觉，是太累了吗？",
               "excelP": null
             }
           ],
@@ -1164,7 +1164,7 @@
               "defaultWeight": null,
               "defaultReps": 45,
               "excelK": null,
-              "excelL": null,
+              "excelL": 45,
               "excelM": null,
               "excelN": null,
               "excelP": null
@@ -1178,9 +1178,9 @@
               "defaultWeight": null,
               "defaultReps": 45,
               "excelK": null,
-              "excelL": null,
+              "excelL": 45,
               "excelM": null,
-              "excelN": null,
+              "excelN": "今天怎么上肢B亮着？是不是时间有错误？\n然后计时器（包括组间休息，我觉得加减都可以按照10s为尺度），然后不是跳过，是结束，比如累计休息3分钟，我休息了2分钟觉得可以了，此时应该算休息2分钟，而不是跳过。最好再加个总时间",
               "excelP": null
             }
           ],
@@ -1864,8 +1864,8 @@
             }
           ],
           "lastRecord": {
-            "dateLabel": "12-16 下肢B(轮5)",
-            "summary": "40 kg × 12 / 10",
+            "dateLabel": "第6轮 2 下肢A",
+            "summary": "40 kg × 12 / 12",
             "lastWeight": 40,
             "lastReps": 12
           }
@@ -1911,9 +1911,9 @@
             }
           ],
           "lastRecord": {
-            "dateLabel": "12-12 下肢A(轮5)",
-            "summary": "30 kg × 15 / 15",
-            "lastWeight": 30,
+            "dateLabel": "第6轮 2 下肢A",
+            "summary": "32.5 kg × 15 / 15",
+            "lastWeight": 32.5,
             "lastReps": 15
           }
         },
@@ -2049,10 +2049,10 @@
             "defaultMin": 3,
             "defaultSpeed": "4.5",
             "defaultIncline": "2%",
-            "doneInExcel": false,
-            "excelMin": null,
-            "excelSpeed": null,
-            "excelIncline": null
+            "doneInExcel": true,
+            "excelMin": "3",
+            "excelSpeed": "4.5",
+            "excelIncline": "2%"
           },
           {
             "stageId": "main",
@@ -2073,10 +2073,10 @@
             "defaultMin": 3,
             "defaultSpeed": "3.8",
             "defaultIncline": "0%",
-            "doneInExcel": false,
-            "excelMin": null,
-            "excelSpeed": null,
-            "excelIncline": null
+            "doneInExcel": true,
+            "excelMin": "3",
+            "excelSpeed": "3.8",
+            "excelIncline": "0%"
           }
         ],
         "excelRpe": "5",
