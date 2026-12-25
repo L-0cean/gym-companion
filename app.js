@@ -45,7 +45,7 @@
   }
 
   let planState = null;
-  let logsState = { schemaVersion: 1, updatedAt: null, sessions: {}, cardioLogs: {} };
+  let logsState = { schemaVersion: 1, updatedAt: null, sessions: {}, cardioLogs: {}, bodyweightLogs: [] };
   let syncCfg = { gistId: '', token: '', lastSyncAt: null, dirty: false };
   let uiState = {
     currentDayId: null,
@@ -54,6 +54,9 @@
     openSwaps: {},
     openNotes: {},
     showWarmupBanner: false,
+    openWarmupBox: false,
+    rotationOrder: 'standard',
+    selectedProgressLift: '杠铃卧推',
     stopwatchStartMs: null,
     stopwatchAccumSec: 0,
     stopwatchRunning: false
@@ -409,7 +412,11 @@
         sheetName: dayObj.id,
         date: '',
         durationSec: 0,
+        durationSource: '',
         totalRestSec: 0,
+        firstCheckMs: null,
+        lastCheckMs: null,
+        recoveryMode: false,
         updatedAt: null,
         warmupNote: dayObj.excelWarmupNote || '',
         stretchNote: dayObj.excelStretchNote || '',
@@ -419,6 +426,7 @@
     }
     const sess = logsState.sessions[key];
     if (sess.totalRestSec === undefined) sess.totalRestSec = 0;
+    if (sess.recoveryMode === undefined) sess.recoveryMode = false;
     if (sess.warmupNote === undefined) sess.warmupNote = dayObj.excelWarmupNote || '';
     else if (!sess.warmupNote && dayObj.excelWarmupNote) sess.warmupNote = dayObj.excelWarmupNote;
     if (sess.stretchNote === undefined) sess.stretchNote = dayObj.excelStretchNote || '';
@@ -453,12 +461,19 @@
           sess.rows[rKey] = {
             done: hasExcelData,
             touchedWeight: hasExcelData,
+            ex: block.canonicalName,
+            setType: s.setType,
+            setNum: s.setNum,
             k: initK,
             l: initL,
             m: s.excelM || null,
             n: s.excelN || null,
             p: s.excelP || null
           };
+        } else {
+          sess.rows[rKey].ex = block.canonicalName;
+          sess.rows[rKey].setType = s.setType;
+          sess.rows[rKey].setNum = s.setNum;
         }
         if (s.excelM && !bState.rir) {
           bState.rir = String(s.excelM);
@@ -690,21 +705,80 @@
     return `${m}分${String(r).padStart(2, '0')}秒`;
   }
 
+  function computeEffectiveDuration(sess) {
+    const sw = getTotalStopwatchSec();
+    if (sw > 0) return { sec: sw, source: 'manual' };
+    if (sess && sess.durationSec > 0) return { sec: sess.durationSec, source: sess.durationSource || 'saved' };
+    if (sess && sess.firstCheckMs && sess.lastCheckMs && sess.lastCheckMs >= sess.firstCheckMs) {
+      const spanSec = Math.round((sess.lastCheckMs - sess.firstCheckMs) / 1000);
+      if (spanSec >= 60 && spanSec <= 4 * 3600) {
+        return { sec: spanSec + 180, source: 'auto' };
+      }
+    }
+    return { sec: 0, source: '' };
+  }
+
+  function computeNextSetPreview(dayObj, sess, currentBlockId) {
+    if (!dayObj || !sess) return { hintText: '', focusBlockId: currentBlockId || null };
+    const ordered = getOrderedBlocks(dayObj, sess);
+    const startIdx = Math.max(0, ordered.findIndex((b) => b.blockId === currentBlockId));
+    const scanOrder = ordered.slice(startIdx).concat(ordered.slice(0, startIdx));
+
+    for (const blk of scanOrder) {
+      const bSt = sess.blocks[blk.blockId] || {};
+      const actId = bSt.activeExerciseId || blk.canonicalName;
+      const info = getExInfo(actId);
+      for (const s of blk.sets) {
+        if (s.setType === '可选') continue;
+        const r = sess.rows[String(s.row)];
+        if (r && !r.done) {
+          const setLbl = s.setType === '轻试' ? '轻试' : s.setType === '热身' ? `热${s.setNum}` : `第${s.setNum}组`;
+          let loadTxt = '';
+          if (info.unitType === 'sec') {
+            loadTxt = `${r.l ?? s.defaultReps}s`;
+          } else if (info.unitType === 'level') {
+            loadTxt = `${r.k ?? s.defaultWeight}格×${r.l ?? s.defaultReps}`;
+          } else if (info.unitType === 'bodyweight' || info.unitType === 'band') {
+            loadTxt = `${r.l ?? s.defaultReps}次`;
+          } else {
+            const wv = r.k ?? s.defaultWeight;
+            loadTxt = `${wv}kg×${r.l ?? s.defaultReps}`;
+            if (info.barWeight !== null && info.barWeight !== undefined) {
+              const tot = parseNumericLevelOrWeight(wv, NaN);
+              const bar = Number(info.barWeight) || 0;
+              if (Number.isFinite(tot) && tot > bar) {
+                const side = Math.round(((tot - bar) / 2) * 100) / 100;
+                loadTxt += ` [单边${side}]`;
+              }
+            }
+          }
+          return {
+            hintText: `👉 下组：${info.shortName || actId} ${setLbl} · ${loadTxt}`,
+            focusBlockId: blk.blockId
+          };
+        }
+      }
+    }
+    return { hintText: '🎉 本练正式组已全部打完，准备拉伸收尾！', focusBlockId: currentBlockId || null };
+  }
+
   // ---------- Rest & Isometric Hold Timer ----------
-  function startRestTimer(seconds, contextLabel) {
+  function startRestTimer(seconds, contextLabel, nextHintObj = null) {
     clearInterval(timerIntervalId);
     const nowMs = Date.now();
     timerState = {
       active: true,
       mode: 'rest',
       label: contextLabel || '组间休息',
+      nextHint: (nextHintObj && nextHintObj.hintText) || '',
+      focusBlockId: (nextHintObj && nextHintObj.focusBlockId) || null,
       totalSec: seconds,
       startedAtMs: nowMs,
       endTimeMs: nowMs + seconds * 1000,
       dayId: uiState.currentDayId,
       onCompleteHold: null
     };
-    scheduleSwNotification(seconds * 1000, '⚡ 休息结束！', `${timerState.label} 已到点，准备下一组`);
+    scheduleSwNotification(seconds * 1000, '⚡ 休息结束！', `${timerState.nextHint || timerState.label}，准备开练`);
     requestWakeLock();
     renderTimerDock();
     timerIntervalId = setInterval(tickTimer, 200);
@@ -923,10 +997,16 @@
   function renderTimerDock() {
     const dock = document.getElementById('timerDock');
     const labelEl = document.getElementById('timerLabel');
+    const nextEl = document.getElementById('timerNextHint');
     if (!dock || !timerState.active) return;
     dock.classList.remove('hidden');
     dock.classList.toggle('hold-mode', timerState.mode === 'hold' || timerState.mode === 'prep' || timerState.mode === 'switch');
     labelEl.textContent = timerState.label;
+    if (nextEl) {
+      const nh = timerState.mode === 'rest' ? (timerState.nextHint || '') : '';
+      nextEl.textContent = nh;
+      nextEl.classList.toggle('hidden', !nh);
+    }
     tickTimer();
   }
 
@@ -979,6 +1059,13 @@
       if (data.files && data.files['workout_logs.json'] && data.files['workout_logs.json'].content && !syncCfg.dirty) {
         const remoteLogs = JSON.parse(data.files['workout_logs.json'].content);
         if (remoteLogs && remoteLogs.sessions) {
+          const localBw = Array.isArray(logsState.bodyweightLogs) ? logsState.bodyweightLogs : [];
+          const remoteBw = Array.isArray(remoteLogs.bodyweightLogs) ? remoteLogs.bodyweightLogs : [];
+          const bwMap = {};
+          localBw.concat(remoteBw).forEach((item) => {
+            if (item && item.date && item.kg) bwMap[item.date] = item;
+          });
+          remoteLogs.bodyweightLogs = Object.values(bwMap).sort((a, b) => (a.date < b.date ? -1 : 1));
           logsState = remoteLogs;
           saveLogs(false);
         }
@@ -992,14 +1079,22 @@
     }
   }
 
-  async function pushLogsToCloud() {
-    // Record current stopwatch duration into current day session
+  async function pushLogsToCloud(isBackgroundRetry = false) {
+    // Record current stopwatch duration (or first-to-last check timestamp fallback!) into current day session
+    let syncedDayObj = null;
+    let syncedSess = null;
     if (planState && uiState.currentDayId && uiState.currentDayId !== 'cardio') {
+      syncedDayObj = planState.days.find((d) => d.id === uiState.currentDayId) || null;
       const sKey = sessionKeyFor(uiState.currentDayId);
       if (logsState.sessions[sKey]) {
-        logsState.sessions[sKey].durationSec = getTotalStopwatchSec();
-        logsState.sessions[sKey].date = logsState.sessions[sKey].date || todayStr();
-        logsState.sessions[sKey].updatedAt = nowIso();
+        syncedSess = logsState.sessions[sKey];
+        const eff = computeEffectiveDuration(syncedSess);
+        if (eff.sec > 0) {
+          syncedSess.durationSec = eff.sec;
+          syncedSess.durationSource = eff.source;
+        }
+        syncedSess.date = syncedSess.date || todayStr();
+        syncedSess.updatedAt = nowIso();
       }
     }
     saveLogs(true);
@@ -1041,9 +1136,17 @@
       updateSyncStatusPill();
       renderFinishPanel();
       vibrate([80, 50, 120]);
-      showToast('🎉 云同步成功，计时已自动结束！');
+      if (!isBackgroundRetry && syncedDayObj && syncedSess) {
+        openWorkoutReportModal(syncedDayObj, syncedSess, true);
+      } else {
+        showToast('🎉 云同步成功，计时已自动结束！');
+      }
     } catch (err) {
-      showToast(`✅ 已安全保存在手机本地（${err.message}，联网后自动补传）`, 3600);
+      if (!isBackgroundRetry && syncedDayObj && syncedSess) {
+        openWorkoutReportModal(syncedDayObj, syncedSess, false, err.message);
+      } else {
+        showToast(`✅ 已安全保存在手机本地（${err.message}，联网后自动补传）`, 3600);
+      }
       renderFinishPanel();
     } finally {
       if (btn) btn.disabled = false;
@@ -1076,9 +1179,11 @@
     const dayObj = planState.days.find((d) => d.id === uiState.currentDayId);
     if (!dayObj) return '';
     const sess = ensureDaySession(dayObj);
-    const min = Math.round((getTotalStopwatchSec() || sess.durationSec || 0) / 60);
+    const eff = computeEffectiveDuration(sess);
+    const min = Math.round((eff.sec || 0) / 60);
     const restMin = Math.round((sess.totalRestSec || 0) / 60);
-    const timeMeta = `${min ? ` · 总耗时约${min}min` : ''}${restMin ? ` · 累计组休${restMin}min` : ''}`;
+    const recFlag = sess.recoveryMode ? ' · 恢复保护模式' : '';
+    const timeMeta = `${min ? ` · 总耗时约${min}min` : ''}${restMin ? ` · 累计组休${restMin}min` : ''}${recFlag}`;
     const lines = [`【第${planState.cycle}轮 · ${dayObj.id}】(${sess.date || todayStr()}${timeMeta})`];
     if (sess.warmupNote && sess.warmupNote.trim()) {
       lines.push(`- 🔥 练前热身：${sess.warmupNote.trim()}`);
@@ -1148,19 +1253,35 @@
     return ordered[0] ? ordered[0].blockId : null;
   }
 
+  function getOrderedDays() {
+    if (!planState || !Array.isArray(planState.days)) return [];
+    if (uiState.rotationOrder === 'cross_lower_first') {
+      const orderIds = ['2 下肢A', '3 上肢B', '4 下肢B', '1 上肢A'];
+      const byId = {};
+      planState.days.forEach((d) => { byId[d.id] = d; });
+      const res = orderIds.map((id) => byId[id]).filter(Boolean);
+      planState.days.forEach((d) => {
+        if (!res.includes(d)) res.push(d);
+      });
+      return res;
+    }
+    return planState.days;
+  }
+
   function renderTabs() {
     const nav = document.getElementById('dayTabs');
     const badge = document.getElementById('cycleBadge');
     if (!nav || !planState) return;
     badge.textContent = `第 ${planState.cycle} 轮`;
 
-    // Determine dynamic recommended day (first uncompleted workout day)
+    const orderedDays = getOrderedDays();
+    // Determine dynamic recommended day (first uncompleted workout day in selected rotation order)
     let recDayId = planState.recommendedDay;
-    const firstUnfinished = planState.days.find((d) => !isDayCompleted(d));
+    const firstUnfinished = orderedDays.find((d) => !isDayCompleted(d));
     if (firstUnfinished) recDayId = firstUnfinished.id;
 
     let html = '';
-    planState.days.forEach((d) => {
+    orderedDays.forEach((d) => {
       const done = isDayCompleted(d);
       const isRec = d.id === recDayId && !done;
       const isActive = uiState.currentDayId === d.id;
@@ -1445,18 +1566,27 @@
       <div class="progress-bar-outer">
         <div class="progress-bar-inner" style="width:${pct}%"></div>
       </div>
-      <div class="warmup-toggle" id="warmupToggle">
-        <span>📋 本练原则与参考建议</span>
-        <span>${uiState.showWarmupBanner ? '收起 ▲' : '展开 ▼'}</span>
+      <div class="banner-tools-row">
+        <div class="warmup-toggle" id="warmupToggle" style="flex:1;">
+          <span>📋 本练原则与参考建议 ${uiState.showWarmupBanner ? '▲' : '▼'}</span>
+        </div>
+        <button type="button" class="recovery-toggle-chip ${sess.recoveryMode ? 'active' : ''}" id="btnToggleRecovery">
+          🛡️ ${sess.recoveryMode ? '恢复保护中' : '刚愈/疲惫降档'}
+        </button>
       </div>
       <div class="warmup-details ${uiState.showWarmupBanner ? '' : 'hidden'}">
         ${dayObj.warmupTips.map((t) => `<div>• ${esc(t)}</div>`).join('')}
       </div>
-      <div class="routine-box">
-        <div class="routine-header">
-          <span class="routine-title">🔥 练前热身记录</span>
-          <span class="routine-status ${warmFilled ? 'filled' : ''}" id="warmupStatusBadge">${warmFilled ? '✓ 已记' : '选填'}</span>
+      ${sess.recoveryMode ? `
+        <div class="recovery-banner">
+          🛡️ <strong>恢复保护模式已开启</strong>：刚愈复练或睡眠不足时，今日每组建议留 <strong>RIR 3+</strong>（不必强冲新突破重量，找回动作顺畅感即胜利）。
         </div>
+      ` : ''}
+      <div class="routine-compact-bar ${warmFilled ? 'filled' : ''}" id="warmupCompactBar">
+        <span class="routine-compact-text" id="warmupCompactText">${warmFilled ? `🔥 热身：${esc(warmText)}` : '🔥 记练前热身（选填）'}</span>
+        <span class="routine-status ${warmFilled ? 'filled' : ''}" id="warmupStatusBadge">${uiState.openWarmupBox ? '收起 ▲' : (warmFilled ? '✓ 已记 · 改' : '＋ 记录')}</span>
+      </div>
+      <div class="routine-box ${uiState.openWarmupBox ? '' : 'hidden'}" id="warmupExpandBox">
         <div class="routine-chips" id="warmupChips">
           ${rPreset.warmup.map((tag) => `<button type="button" class="routine-chip ${hasRoutineTag(warmText, tag) ? 'active' : ''}" data-tag="${esc(tag)}">${esc(tag)}</button>`).join('')}
         </div>
@@ -1464,12 +1594,19 @@
       </div>
     `;
 
-    function syncRoutineUiState(val, badgeEl, chipsWrap, cardEl) {
-      const filled = String(val || '').trim().length > 0;
+    function syncRoutineUiState(val, badgeEl, chipsWrap, cardEl, compactBarEl, compactTxtEl, isOpenBox) {
+      const cleanVal = String(val || '').trim();
+      const filled = cleanVal.length > 0;
       if (badgeEl) {
-        badgeEl.textContent = filled ? '✓ 已记' : '选填';
+        if (compactBarEl) {
+          badgeEl.textContent = isOpenBox ? '收起 ▲' : (filled ? '✓ 已记 · 改' : '＋ 记录');
+        } else {
+          badgeEl.textContent = filled ? '✓ 已记' : '选填';
+        }
         badgeEl.classList.toggle('filled', filled);
       }
+      if (compactBarEl) compactBarEl.classList.toggle('filled', filled);
+      if (compactTxtEl) compactTxtEl.textContent = filled ? `🔥 热身：${cleanVal}` : '🔥 记练前热身（选填）';
       if (cardEl) cardEl.classList.toggle('routine-filled', filled);
       if (chipsWrap) {
         chipsWrap.querySelectorAll('.routine-chip').forEach((btn) => {
@@ -1478,14 +1615,29 @@
       }
     }
 
+    const warmCompactBar = document.getElementById('warmupCompactBar');
+    const warmCompactTxt = document.getElementById('warmupCompactText');
+    const warmExpandBox = document.getElementById('warmupExpandBox');
     const warmInput = document.getElementById('inputWarmupNote');
     const warmBadge = document.getElementById('warmupStatusBadge');
     const warmChips = document.getElementById('warmupChips');
+    warmCompactBar.addEventListener('click', () => {
+      uiState.openWarmupBox = !uiState.openWarmupBox;
+      saveUiState();
+      warmExpandBox.classList.toggle('hidden', !uiState.openWarmupBox);
+      syncRoutineUiState(sess.warmupNote, warmBadge, warmChips, null, warmCompactBar, warmCompactTxt, uiState.openWarmupBox);
+    });
+    document.getElementById('btnToggleRecovery').addEventListener('click', () => {
+      sess.recoveryMode = !sess.recoveryMode;
+      saveLogs(true);
+      vibrate(20);
+      renderWorkoutDay(dayObj);
+    });
     warmInput.addEventListener('input', () => {
       sess.warmupNote = warmInput.value;
       sess.date = sess.date || todayStr();
       sess.updatedAt = nowIso();
-      syncRoutineUiState(warmInput.value, warmBadge, warmChips, null);
+      syncRoutineUiState(warmInput.value, warmBadge, warmChips, null, warmCompactBar, warmCompactTxt, uiState.openWarmupBox);
       saveLogs(true);
     });
     warmChips.querySelectorAll('.routine-chip').forEach((btn) => {
@@ -1496,7 +1648,7 @@
         sess.date = sess.date || todayStr();
         sess.updatedAt = nowIso();
         warmInput.value = nextVal;
-        syncRoutineUiState(nextVal, warmBadge, warmChips, null);
+        syncRoutineUiState(nextVal, warmBadge, warmChips, null, warmCompactBar, warmCompactTxt, uiState.openWarmupBox);
         vibrate(15);
         saveLogs(true);
       });
@@ -1596,10 +1748,19 @@
         ? `✓ 已完成：${summaryParts.join(' / ')}${bState.versionTag ? ' · ' + bState.versionTag : ''}`
         : '';
 
-      // Mode badge color
+      // Mode badge & semantic left accent stripe
       let modeClass = 'mode-opt';
-      if (block.modeBadge && block.modeBadge.includes('突破')) modeClass = 'mode-break';
-      else if (block.modeBadge && block.modeBadge.includes('巩固')) modeClass = 'mode-hold';
+      let cardAccentClass = '';
+      if (block.modeBadge && block.modeBadge.includes('阶梯')) {
+        modeClass = 'mode-break';
+        cardAccentClass = 'accent-ladder';
+      } else if (block.modeBadge && block.modeBadge.includes('突破')) {
+        modeClass = 'mode-break';
+        cardAccentClass = 'accent-break';
+      } else if (block.modeBadge && block.modeBadge.includes('巩固')) {
+        modeClass = 'mode-hold';
+        cardAccentClass = 'accent-hold';
+      }
 
       const guideOpen = !!uiState.openGuides[block.blockId];
       const swapOpen = !!uiState.openSwaps[block.blockId];
@@ -1612,7 +1773,7 @@
       const tagsList = exInfo.quickTags || [];
 
       cardsHtml += `
-        <article class="ex-card ${allWorkDone ? 'card-done' : ''} ${isFocused ? 'card-active' : ''}" data-block="${esc(block.blockId)}">
+        <article class="ex-card ${cardAccentClass} ${allWorkDone ? 'card-done' : ''} ${isFocused ? 'card-active' : ''}" data-block="${esc(block.blockId)}">
           <div class="ex-card-header" data-action="toggle-card" data-block="${esc(block.blockId)}">
             <div class="ex-title-group">
               <div class="ex-title-row">
@@ -2044,12 +2205,17 @@
             r.done = true;
             r.k = null;
             r.l = sec;
+            const nowT = Date.now();
+            if (!sess.firstCheckMs) sess.firstCheckMs = nowT;
+            sess.lastCheckMs = nowT;
+            sess.date = sess.date || todayStr();
             uiState.expandedCards[blockId] = true;
             saveUiState();
             syncBlockMetaToRows(dayObj, block, sess);
             saveLogs(true);
             renderAllAnchored(blockId);
-            startRestTimer(exInfo.restWorkSec || 60, `休息 · ${exInfo.shortName}`);
+            const nextHintObj = computeNextSetPreview(dayObj, sess, blockId);
+            startRestTimer(exInfo.restWorkSec || 60, `休息 · ${exInfo.shortName}`, nextHintObj);
           }, !!exInfo.perSideHold);
         });
       } else if (action === 'toggle-done') {
@@ -2065,17 +2231,21 @@
           if (r.done) {
             r.k = formatWeightForExcel(r.k, uType);
             r.l = parseNumericLevelOrWeight(r.l, sObj.defaultReps || 10);
+            const nowT = Date.now();
+            if (!sess.firstCheckMs) sess.firstCheckMs = nowT;
+            sess.lastCheckMs = nowT;
             sess.date = sess.date || todayStr();
             vibrate(25);
             if ('Notification' in window && Notification.permission === 'default') {
               ensureNotificationPermission(false);
             }
 
-            // Launch zero-switch linked rest timer!
+            // Launch zero-switch linked rest timer with next-set & plate preview!
             const isWarm = sObj.setType === '热身' || sObj.setType === '轻试';
             const restSec = isWarm ? (exInfo.restWarmupSec || 60) : (exInfo.restWorkSec || 120);
             const tagLabel = isWarm ? `${exInfo.shortName} 热身` : `${exInfo.shortName} 第${sObj.setNum}组后`;
-            startRestTimer(restSec, `休息 · ${tagLabel}`);
+            const nextHintObj = computeNextSetPreview(dayObj, sess, blockId);
+            startRestTimer(restSec, `休息 · ${tagLabel}`, nextHintObj);
           }
           syncBlockMetaToRows(dayObj, block, sess);
           saveLogs(true);
@@ -2132,9 +2302,240 @@
       <div class="sync-meta-text">${esc(syncHint)}</div>
     `;
 
-    document.getElementById('btnPrimarySync').addEventListener('click', pushLogsToCloud);
+    document.getElementById('btnPrimarySync').addEventListener('click', () => pushLogsToCloud(false));
     document.getElementById('btnCopySummary').addEventListener('click', copySummaryToClipboard);
     document.getElementById('btnExportJson').addEventListener('click', exportLogsJsonFile);
+  }
+
+  // ---------- Workout Completion Report Modal ----------
+  function openWorkoutReportModal(dayObj, sess, cloudOk = true, errMsg = '') {
+    const modal = document.getElementById('reportModal');
+    const body = document.getElementById('reportModalBody');
+    if (!modal || !body || !dayObj || !sess) return;
+
+    const eff = computeEffectiveDuration(sess);
+    const durTxt = eff.sec > 0 ? `${Math.round(eff.sec / 60)} 分钟` : '未计时';
+    const restTxt = sess.totalRestSec > 0 ? formatShortDuration(sess.totalRestSec) : '—';
+
+    let formalDone = 0;
+    let formalTot = 0;
+    const exRowsHtml = [];
+    dayObj.exercises.forEach((blk) => {
+      const bSt = sess.blocks[blk.blockId] || {};
+      const actId = bSt.activeExerciseId || blk.canonicalName;
+      const info = getExInfo(actId);
+      const workDone = blk.sets.filter((s) => {
+        if (s.setType === '正式') formalTot++;
+        const dn = sess.rows[String(s.row)] && sess.rows[String(s.row)].done;
+        if (s.setType === '正式' && dn) formalDone++;
+        return s.setType !== '热身' && s.setType !== '轻试' && dn;
+      });
+      if (workDone.length > 0) {
+        const perf = workDone.map((s) => {
+          const r = sess.rows[String(s.row)];
+          return info.unitType === 'sec' ? `${r.l}s` : `${r.k ?? ''}×${r.l ?? ''}`;
+        }).join(' / ');
+        const isBreak = blk.modeBadge && (blk.modeBadge.includes('突破') || blk.modeBadge.includes('阶梯')) && actId === blk.canonicalName;
+        exRowsHtml.push(`
+          <div class="report-ex-item">
+            <div style="min-width:0;">
+              <div style="font-weight:700;">${esc(info.shortName || actId)}</div>
+              <div style="color:var(--text-muted);font-size:12px;">${esc(perf)}</div>
+            </div>
+            ${isBreak ? '<span class="report-break-pill">🔥 突破项</span>' : ''}
+          </div>
+        `);
+      }
+    });
+
+    const syncBanner = cloudOk
+      ? '<div style="color:#34d399;font-size:12.5px;font-weight:700;margin-bottom:10px;">☁️ 已加密同步至 GitHub Private Gist（计时已自动收尾）</div>'
+      : `<div style="color:#fcd34d;font-size:12.5px;font-weight:600;margin-bottom:10px;">📦 已安全保存在本机（${esc(errMsg)}，联网后自动补传）</div>`;
+
+    body.innerHTML = `
+      ${syncBanner}
+      <div class="report-stats-grid">
+        <div class="report-stat-tile">
+          <div class="report-stat-val">${esc(durTxt)}</div>
+          <div class="report-stat-lbl">训练总耗时${eff.source === 'auto' ? '(自动估算)' : ''}</div>
+        </div>
+        <div class="report-stat-tile">
+          <div class="report-stat-val">${esc(restTxt)}</div>
+          <div class="report-stat-lbl">累计组间休息</div>
+        </div>
+        <div class="report-stat-tile">
+          <div class="report-stat-val">${formalDone}/${formalTot}</div>
+          <div class="report-stat-lbl">完成正式组</div>
+        </div>
+      </div>
+      <div class="report-ex-list">${exRowsHtml.join('') || '<div style="color:var(--text-muted);font-size:12.5px;">今日暂无已勾选正式组</div>'}</div>
+      <div class="modal-btn-row">
+        <button class="primary-btn" id="btnReportCopy">📋 复制文字战报</button>
+        <button class="ghost-btn" id="btnReportDone">完成收工 ✓</button>
+      </div>
+    `;
+    modal.classList.remove('hidden');
+    document.getElementById('btnReportCopy').addEventListener('click', copySummaryToClipboard);
+    document.getElementById('btnReportDone').addEventListener('click', () => modal.classList.add('hidden'));
+  }
+
+  // ---------- Progress SVG Chart & Bodyweight Modal ----------
+  function buildSvgLineChart(points) {
+    if (!points || points.length === 0) {
+      return '<div style="color:var(--text-muted);font-size:12.5px;padding:16px;text-align:center;">暂无历史正式组曲线数据</div>';
+    }
+    const W = 360;
+    const H = 152;
+    const padL = 34;
+    const padR = 18;
+    const padT = 22;
+    const padB = 28;
+    const vals = points.map((p) => Number(p.weight) || 0);
+    let minV = Math.min(...vals);
+    let maxV = Math.max(...vals);
+    if (maxV - minV < 5) {
+      minV = Math.max(0, minV - 2.5);
+      maxV = maxV + 2.5;
+    } else {
+      minV = Math.max(0, minV - 2);
+      maxV = maxV + 2;
+    }
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const xAt = (i) => (points.length === 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW);
+    const yAt = (v) => padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+
+    const polyPts = points.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p.weight).toFixed(1)}`).join(' ');
+    const areaPts = `${xAt(0).toFixed(1)},${(padT + plotH).toFixed(1)} ${polyPts} ${xAt(points.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+    const midV = Math.round(((minV + maxV) / 2) * 2) / 2;
+
+    const circles = points.map((p, i) => {
+      const cx = xAt(i).toFixed(1);
+      const cy = yAt(p.weight).toFixed(1);
+      const showLbl = points.length <= 7 || i === 0 || i === points.length - 1 || i % 2 === 0;
+      const shortX = String(p.label || '').replace(/^.*轮/, 'R').slice(0, 6);
+      return `
+        <circle cx="${cx}" cy="${cy}" r="4" fill="${p.isCurrentCycle ? '#f97316' : '#38bdf8'}" stroke="#0b1120" stroke-width="1.5" />
+        ${showLbl ? `<text x="${cx}" y="${(Number(cy) - 7).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">${esc(p.weight)}</text>` : ''}
+        ${showLbl ? `<text x="${cx}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="9.5">${esc(shortX)}</text>` : ''}
+      `;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block;">
+        <defs>
+          <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
+          </linearGradient>
+        </defs>
+        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#1e293b" stroke-dasharray="3 3" />
+        <line x1="${padL}" y1="${yAt(midV).toFixed(1)}" x2="${W - padR}" y2="${yAt(midV).toFixed(1)}" stroke="#1e293b" stroke-dasharray="3 3" />
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#263449" />
+        <text x="${padL - 5}" y="${padT + 4}" text-anchor="end" fill="#64748b" font-size="9.5">${Math.round(maxV)}</text>
+        <text x="${padL - 5}" y="${yAt(midV) + 3}" text-anchor="end" fill="#64748b" font-size="9.5">${midV}</text>
+        <text x="${padL - 5}" y="${padT + plotH + 3}" text-anchor="end" fill="#64748b" font-size="9.5">${Math.round(minV)}</text>
+        ${points.length > 1 ? `<polygon points="${areaPts}" fill="url(#chartGrad)" />` : ''}
+        ${points.length > 1 ? `<polyline points="${polyPts}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+        ${circles}
+      </svg>
+    `;
+  }
+
+  function renderProgressModal() {
+    const body = document.getElementById('progressModalBody');
+    if (!body || !planState) return;
+    const seriesList = planState.progressSeries || [];
+    if (!Array.isArray(logsState.bodyweightLogs)) logsState.bodyweightLogs = [];
+
+    const curLift = seriesList.find((s) => s.id === uiState.selectedProgressLift) || seriesList[0] || null;
+    if (curLift) uiState.selectedProgressLift = curLift.id;
+
+    let gainHtml = '';
+    if (curLift && curLift.points.length >= 1) {
+      const first = curLift.points[0];
+      const last = curLift.points[curLift.points.length - 1];
+      const diff = Math.round((last.weight - first.weight) * 100) / 100;
+      const sign = diff >= 0 ? `+${diff}` : `${diff}`;
+      gainHtml = `
+        <div class="prog-summary-strip">
+          <div>
+            <span style="color:var(--text-muted);">起点</span> <strong>${esc(first.weight)}kg</strong>
+            <span style="color:var(--text-dim);margin:0 4px;">→</span>
+            <span style="color:var(--text-muted);">当前</span> <strong style="color:#38bdf8;">${esc(last.weight)}kg</strong>
+            <span style="color:var(--text-dim);font-size:11.5px;">(估算1RM ~${esc(last.e1rm)}kg)</span>
+          </div>
+          <span class="prog-gain-badge">${esc(sign)} kg</span>
+        </div>
+      `;
+    }
+
+    const histRows = curLift
+      ? curLift.points.slice().reverse().map((p) => `
+          <div class="prog-hist-row">
+            <span>${esc(p.label)}</span>
+            <span style="color:var(--text);font-weight:700;">${esc(p.weight)} kg × ${esc(p.reps)}</span>
+          </div>
+        `).join('')
+      : '';
+
+    const bwLogs = logsState.bodyweightLogs.slice(-6).reverse();
+    const lastBw = bwLogs.length > 0 ? bwLogs[0].kg : '';
+
+    body.innerHTML = `
+      <div class="prog-tabs">
+        ${seriesList.map((s) => `<button type="button" class="prog-tab ${curLift && s.id === curLift.id ? 'active' : ''}" data-lift="${esc(s.id)}">${esc(s.shortName)}</button>`).join('')}
+      </div>
+      ${gainHtml}
+      <div class="svg-chart-box">
+        ${curLift ? buildSvgLineChart(curLift.points) : '<div style="padding:14px;color:var(--text-muted);text-align:center;">运行一次 sync_excel.py push 后即可查看完整历史曲线</div>'}
+      </div>
+      <div class="prog-history-mini">${histRows}</div>
+
+      <div class="bw-section">
+        <div class="routine-header">
+          <span class="routine-title">⚖️ 晨重趋势记录（每周记 1–2 次即可，随云端同步）</span>
+        </div>
+        <div class="bw-input-row">
+          <input class="text-input" id="inputBodyweight" type="number" step="0.1" inputmode="decimal" placeholder="输入空腹晨重 kg（如 69.5）" value="${esc(lastBw)}" style="margin:0;flex:1;" />
+          <button type="button" class="primary-btn" id="btnSaveBodyweight" style="width:auto;padding:0 14px;margin:0;">记录</button>
+        </div>
+        <div class="bw-tags">
+          ${bwLogs.length > 0 ? bwLogs.map((b) => `<span class="bw-tag">${esc(b.date.slice(5))} · <strong>${esc(b.kg)}kg</strong></span>`).join('') : '<span style="font-size:12px;color:var(--text-dim);">暂未记录晨重</span>'}
+        </div>
+      </div>
+    `;
+
+    body.querySelectorAll('.prog-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        uiState.selectedProgressLift = btn.getAttribute('data-lift');
+        saveUiState();
+        renderProgressModal();
+      });
+    });
+
+    document.getElementById('btnSaveBodyweight').addEventListener('click', () => {
+      const val = parseFloat(document.getElementById('inputBodyweight').value);
+      if (!Number.isFinite(val) || val < 35 || val > 180) {
+        showToast('请输入合理的体重数值（kg）');
+        return;
+      }
+      const d = todayStr();
+      const rounded = Math.round(val * 10) / 10;
+      const existingIdx = logsState.bodyweightLogs.findIndex((x) => x.date === d);
+      if (existingIdx >= 0) logsState.bodyweightLogs[existingIdx].kg = rounded;
+      else logsState.bodyweightLogs.push({ date: d, kg: rounded });
+      logsState.bodyweightLogs.sort((a, b) => (a.date < b.date ? -1 : 1));
+      saveLogs(true);
+      vibrate(20);
+      showToast(`⚖️ 已记录今日晨重 ${rounded} kg`);
+      renderProgressModal();
+    });
+  }
+
+  function openProgressModal() {
+    renderProgressModal();
+    document.getElementById('progressModal').classList.remove('hidden');
   }
 
   function renderAllAnchored(anchorBlockId) {
@@ -2156,9 +2557,10 @@
 
   function renderAll() {
     if (!planState) return;
+    const orderedDays = getOrderedDays();
     if (!uiState.currentDayId) {
-      const firstUnfinished = planState.days.find((d) => !d.completedInExcel);
-      uiState.currentDayId = firstUnfinished ? firstUnfinished.id : (planState.recommendedDay || planState.days[0].id);
+      const firstUnfinished = orderedDays.find((d) => !d.completedInExcel);
+      uiState.currentDayId = firstUnfinished ? firstUnfinished.id : (planState.recommendedDay || orderedDays[0].id);
     }
     renderTabs();
     if (uiState.currentDayId === 'cardio') {
@@ -2176,6 +2578,8 @@
   function openSettingsModal(feedbackMsg = '') {
     document.getElementById('inputGistId').value = syncCfg.gistId || '';
     document.getElementById('inputGithubToken').value = syncCfg.token || '';
+    const rotSel = document.getElementById('selectRotationOrder');
+    if (rotSel) rotSel.value = uiState.rotationOrder || 'standard';
     document.getElementById('syncFeedback').textContent = feedbackMsg;
     document.getElementById('settingsModal').classList.remove('hidden');
   }
@@ -2211,11 +2615,36 @@
     document.getElementById('btnTimerMinus').addEventListener('click', () => adjustTimer(-10));
     document.getElementById('btnTimerPlus').addEventListener('click', () => adjustTimer(10));
     document.getElementById('btnTimerSkip').addEventListener('click', () => skipTimerWithUndo());
+    const timerInfoJump = document.getElementById('timerInfoJump');
+    if (timerInfoJump) {
+      timerInfoJump.addEventListener('click', () => {
+        if (!timerState.focusBlockId) return;
+        const card = Array.from(document.querySelectorAll('.ex-card[data-block]')).find(
+          (c) => c.getAttribute('data-block') === timerState.focusBlockId
+        );
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
     window.addEventListener('online', () => {
       if (syncCfg.dirty && syncCfg.gistId && syncCfg.token) {
-        pushLogsToCloud();
+        pushLogsToCloud(true);
       }
     });
+    const btnOpenProg = document.getElementById('btnOpenProgress');
+    if (btnOpenProg) btnOpenProg.addEventListener('click', openProgressModal);
+    const btnCloseProg = document.getElementById('btnCloseProgress');
+    if (btnCloseProg) btnCloseProg.addEventListener('click', () => document.getElementById('progressModal').classList.add('hidden'));
+    const btnCloseRep = document.getElementById('btnCloseReport');
+    if (btnCloseRep) btnCloseRep.addEventListener('click', () => document.getElementById('reportModal').classList.add('hidden'));
+    const rotSel = document.getElementById('selectRotationOrder');
+    if (rotSel) {
+      rotSel.addEventListener('change', () => {
+        uiState.rotationOrder = rotSel.value;
+        saveUiState();
+        renderAll();
+        showToast(rotSel.value === 'cross_lower_first' ? '🔄 已切换为交叉护腰顺序（下A→上B→下B→上A）' : '🔄 已恢复现行顺序');
+      });
+    }
     document.getElementById('sessionStopwatch').addEventListener('click', toggleStopwatch);
     const btnResetSw = document.getElementById('btnResetStopwatch');
     if (btnResetSw) {

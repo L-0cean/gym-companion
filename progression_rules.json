@@ -29,6 +29,9 @@
     "杠铃罗马尼亚硬拉": { "unitType": "kg", "sets": 3, "repRange": [6, 8], "stepKg": 2.5, "isMainLift": true, "note": "臀向后推杠贴腿，戴手套稳握" },
     "股四头辅助（三选一）": { "unitType": "kg", "sets": 2, "repRange": [8, 10], "stepKg": 5.0, "isMainLift": false, "note": "优先哈克深蹲，控制深度不弹底" },
     "前臂支撑罗马椅举膝": { "unitType": "bodyweight", "sets": 3, "repRange": [12, 15], "stepKg": 0, "isMainLift": false, "note": "慢放离心2–3秒防摆荡" },
-    "侧平板支撑": { "unitType": "sec", "sets": 2, "repRange": [40, 50], "stepSec": 5, "isMainLift": false, "note": "肘在肩正下方，右侧不适切屈膝" }
+    "侧平板支撑": { "unitType": "sec", "sets": 2, "repRange": [40, 50], "stepSec": 5, "isMainLift": false, "note": "肘在肩正下方，右侧不适切屈膝" },
+    "坐姿腿弯举": { "unitType": "kg", "sets": 2, "repRange": [10, 12], "stepKg": 2.5, "isMainLift": false, "note": "大腿压垫锁紧，髋屈拉长位慢放离心" },
+    "辅助引体向上": { "unitType": "kg", "sets": 3, "repRange": [5, 8], "stepKg": -2.5, "isMainLift": false, "note": "沉肩启动拉向锁骨，打满3×8减助力" },
+    "史密斯机上斜卧推": { "unitType": "kg", "sets": 2, "repRange": [8, 12], "stepKg": 2.5, "isOptional": true, "note": "30°上斜补上胸，不耸肩小臂垂直" }
   }
 }

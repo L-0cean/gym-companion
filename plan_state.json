@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "cycle": 6,
-  "generatedAt": "2026-12-19T17:47:42+08:00",
+  "generatedAt": "2026-12-26T02:19:05+08:00",
   "recommendedDay": "3 上肢B",
   "exerciseHistory": {
     "杠铃卧推": {
@@ -377,6 +377,306 @@
       "lastReps": null
     }
   },
+  "progressSeries": [
+    {
+      "id": "杠铃卧推",
+      "shortName": "卧推",
+      "points": [
+        {
+          "label": "周一 上肢A",
+          "weight": 35,
+          "maxReps": 7,
+          "reps": "5/0/5/0/7/0",
+          "e1rm": 43.2
+        },
+        {
+          "label": "10-19 第2周周一",
+          "weight": 35,
+          "maxReps": 6,
+          "reps": "6/5/6",
+          "e1rm": 42.0
+        },
+        {
+          "label": "11-12 上肢A",
+          "weight": 37.5,
+          "maxReps": 6,
+          "reps": "5/5/6",
+          "e1rm": 45.0
+        },
+        {
+          "label": "11-20 上肢A(轮2)",
+          "weight": 37.5,
+          "maxReps": 7,
+          "reps": "6/7/7",
+          "e1rm": 46.2
+        },
+        {
+          "label": "11-28 上肢A(轮3)",
+          "weight": 40,
+          "maxReps": 6,
+          "reps": "6/6/6",
+          "e1rm": 48.0
+        },
+        {
+          "label": "12-04 上肢A(轮4)",
+          "weight": 42.5,
+          "maxReps": 6,
+          "reps": "6/6/6",
+          "e1rm": 51.0
+        },
+        {
+          "label": "12-11 上肢A(轮5)",
+          "weight": 45,
+          "maxReps": 6,
+          "reps": "6/6/6",
+          "e1rm": 54.0
+        },
+        {
+          "label": "轮6·上肢A",
+          "weight": 47.5,
+          "maxReps": 6,
+          "reps": "6/6/6",
+          "e1rm": 57.0,
+          "isCurrentCycle": true
+        }
+      ]
+    },
+    {
+      "id": "杠铃深蹲",
+      "shortName": "深蹲",
+      "points": [
+        {
+          "label": "周二 下肢A",
+          "weight": 50,
+          "maxReps": 6,
+          "reps": "5/0/6/0/6/0",
+          "e1rm": 60.0
+        },
+        {
+          "label": "11-14 下肢A",
+          "weight": 50,
+          "maxReps": 6,
+          "reps": "6/6/6",
+          "e1rm": 60.0
+        },
+        {
+          "label": "11-22 下肢A(轮2)",
+          "weight": 50,
+          "maxReps": 7,
+          "reps": "6/6/7",
+          "e1rm": 61.7
+        },
+        {
+          "label": "11-29 下肢A(轮3)",
+          "weight": 52.5,
+          "maxReps": 6,
+          "reps": "6/6/6",
+          "e1rm": 63.0
+        },
+        {
+          "label": "12-05 下肢A(轮4)",
+          "weight": 55,
+          "maxReps": 6,
+          "reps": "6/6/6",
+          "e1rm": 66.0
+        },
+        {
+          "label": "12-12 下肢A(轮5)",
+          "weight": 57.5,
+          "maxReps": 7,
+          "reps": "6/6/7",
+          "e1rm": 70.9
+        },
+        {
+          "label": "轮6·下肢A",
+          "weight": 60,
+          "maxReps": 6,
+          "reps": "6/6/6",
+          "e1rm": 72.0,
+          "isCurrentCycle": true
+        }
+      ]
+    },
+    {
+      "id": "杠铃罗马尼亚硬拉",
+      "shortName": "RDL",
+      "points": [
+        {
+          "label": "11-19 下肢B",
+          "weight": 50,
+          "maxReps": 8,
+          "reps": "8/8/8",
+          "e1rm": 63.3
+        },
+        {
+          "label": "11-24 下肢B(轮2)",
+          "weight": 50,
+          "maxReps": 8,
+          "reps": "8/8/8",
+          "e1rm": 63.3
+        },
+        {
+          "label": "12-02 下肢B(轮3)",
+          "weight": 52.5,
+          "maxReps": 8,
+          "reps": "8/8/8",
+          "e1rm": 66.5
+        },
+        {
+          "label": "12-08 下肢B(轮4)",
+          "weight": 55,
+          "maxReps": 9,
+          "reps": "6/9/9",
+          "e1rm": 71.5
+        },
+        {
+          "label": "12-16 下肢B(轮5)",
+          "weight": 57.5,
+          "maxReps": 8,
+          "reps": "8/8/8",
+          "e1rm": 72.8
+        }
+      ]
+    },
+    {
+      "id": "胸托划船",
+      "shortName": "胸托划船",
+      "points": [
+        {
+          "label": "周四 上肢B",
+          "weight": 30,
+          "maxReps": 10,
+          "reps": "10/0/10/0/10/0",
+          "e1rm": 40.0
+        },
+        {
+          "label": "11-12 上肢A",
+          "weight": 30,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 42.0
+        },
+        {
+          "label": "11-20 上肢A(轮2)",
+          "weight": 32.5,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 45.5
+        },
+        {
+          "label": "11-28 上肢A(轮3)",
+          "weight": 35,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 49.0
+        },
+        {
+          "label": "12-04 上肢A(轮4)",
+          "weight": 35,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 49.0
+        },
+        {
+          "label": "12-11 上肢A(轮5)",
+          "weight": 40,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 56.0
+        },
+        {
+          "label": "轮6·上肢A",
+          "weight": 42.5,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 59.5,
+          "isCurrentCycle": true
+        }
+      ]
+    },
+    {
+      "id": "器械肩推（私教版）",
+      "shortName": "器械肩推",
+      "points": [
+        {
+          "label": "11-16 上肢B",
+          "weight": 15,
+          "maxReps": 12,
+          "reps": "12/12/10",
+          "e1rm": 21.0
+        },
+        {
+          "label": "11-23 上肢B(轮2)",
+          "weight": 15,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 21.0
+        },
+        {
+          "label": "12-01 上肢B(轮3)",
+          "weight": 15,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 21.0
+        },
+        {
+          "label": "12-07 上肢B(轮4)",
+          "weight": 20,
+          "maxReps": 12,
+          "reps": "12/12/10",
+          "e1rm": 28.0
+        },
+        {
+          "label": "12-15 上肢B(轮5)",
+          "weight": 20,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 28.0
+        }
+      ]
+    },
+    {
+      "id": "绳索水平划船（私教版）",
+      "shortName": "绳索划船",
+      "points": [
+        {
+          "label": "11-16 上肢B",
+          "weight": 20,
+          "maxReps": 15,
+          "reps": "15/12/12",
+          "e1rm": 30.0
+        },
+        {
+          "label": "11-23 上肢B(轮2)",
+          "weight": 25,
+          "maxReps": 13,
+          "reps": "12/12/13/13",
+          "e1rm": 35.8
+        },
+        {
+          "label": "12-01 上肢B(轮3)",
+          "weight": 30,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 42.0
+        },
+        {
+          "label": "12-07 上肢B(轮4)",
+          "weight": 35,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 49.0
+        },
+        {
+          "label": "12-15 上肢B(轮5)",
+          "weight": 40,
+          "maxReps": 12,
+          "reps": "12/12/12",
+          "e1rm": 56.0
+        }
+      ]
+    }
+  ],
   "days": [
     {
       "id": "1 上肢A",
@@ -391,6 +691,7 @@
       ],
       "excelWarmupNote": "招财猫2kgx20",
       "excelStretchNote": "拉伸了9分钟",
+      "excelTimingNote": "总耗时 69分37秒（2026-12-18）",
       "completedInExcel": true,
       "formalTotal": 17,
       "exercises": [
@@ -836,6 +1137,7 @@
       ],
       "excelWarmupNote": "自重深蹲热身15\n加一些拉伸",
       "excelStretchNote": "跟视频腿部静态拉伸（跑步版）5–10min\n这次练腿似乎又没有大量出汗",
+      "excelTimingNote": "",
       "completedInExcel": true,
       "formalTotal": 14,
       "exercises": [
@@ -1206,6 +1508,7 @@
       ],
       "excelWarmupNote": "",
       "excelStretchNote": "",
+      "excelTimingNote": "",
       "completedInExcel": false,
       "formalTotal": 16,
       "exercises": [
@@ -1670,6 +1973,7 @@
       ],
       "excelWarmupNote": "",
       "excelStretchNote": "",
+      "excelTimingNote": "",
       "completedInExcel": false,
       "formalTotal": 14,
       "exercises": [

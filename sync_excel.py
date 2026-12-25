@@ -308,13 +308,128 @@ def parse_default_reps(ex_name: str, set_type: str, f_text: str, g_text: str) ->
 def find_routine_rows(ws):
     warmup_r = None
     stretch_r = None
+    timing_r = None
     for r in range(30, ws.max_row + 1):
         val = str(ws.cell(r, 1).value or "").strip()
         if val == "练前热身实录":
             warmup_r = r
         elif val == "练后拉伸实录":
             stretch_r = r
-    return warmup_r, stretch_r
+        elif val == "训练时长与组休实录":
+            timing_r = r
+    return warmup_r, stretch_r, timing_r
+
+
+TRACKED_SERIES_LIFTS = [
+    ("杠铃卧推", "卧推", {"杠铃卧推"}),
+    ("杠铃深蹲", "深蹲", {"杠铃深蹲"}),
+    ("杠铃罗马尼亚硬拉", "RDL", {"杠铃罗马尼亚硬拉"}),
+    ("胸托划船", "胸托划船", {"胸托划船"}),
+    ("器械肩推（私教版）", "器械肩推", {"器械肩推（私教版）"}),
+    ("绳索水平划船（私教版）", "绳索划船", {"绳索水平划船（私教版）"}),
+]
+
+
+def extract_progress_series(wb, current_cycle: int) -> list:
+    """Build multi-cycle progression curves from 历史训练实录 + completed sheets in current cycle."""
+    series_map = {key: [] for key, _, _ in TRACKED_SERIES_LIFTS}
+    if "历史训练实录" in wb.sheetnames:
+        ws = wb["历史训练实录"]
+        for r in range(5, ws.max_row + 1):
+            dt_raw = str(ws.cell(r, 1).value or "").strip()
+            ex_raw = str(ws.cell(r, 3).value or "").strip()
+            st = str(ws.cell(r, 4).value or "").strip()
+            if st != "正式" or not ex_raw:
+                continue
+            # Skip private-trainer forced-rep sessions when labeled 私教
+            if "私教" in dt_raw:
+                continue
+            sub_used = extract_sub_name(f"{ws.cell(r, 11).value or ''} {ws.cell(r, 12).value or ''}")
+            if sub_used:
+                continue
+            matched_key = None
+            for key, _, aliases in TRACKED_SERIES_LIFTS:
+                if ex_raw in aliases:
+                    matched_key = key
+                    break
+            if not matched_key:
+                continue
+            w_num = parse_last_numeric_weight(str(ws.cell(r, 8).value or ""))
+            r_raw = str(ws.cell(r, 9).value or "").strip()
+            rep_nums = [int(x) for x in re.findall(r"\d+", r_raw)]
+            if not isinstance(w_num, (int, float)) or w_num <= 0 or not rep_nums:
+                continue
+            lbl = short_date_tag(dt_raw)
+            pts = series_map[matched_key]
+            # Merge multi-row single-session logs (early weeks logged 1 row per set)
+            if pts and pts[-1]["label"] == lbl:
+                pts[-1]["weight"] = max(pts[-1]["weight"], float(w_num))
+                pts[-1]["maxReps"] = max(pts[-1]["maxReps"], max(rep_nums))
+                pts[-1]["repsList"].extend(rep_nums)
+                pts[-1]["reps"] = "/".join(str(x) for x in pts[-1]["repsList"])
+                pts[-1]["e1rm"] = round(pts[-1]["weight"] * (1.0 + pts[-1]["maxReps"] / 30.0), 1)
+            else:
+                mx_r = max(rep_nums)
+                pts.append({
+                    "label": lbl,
+                    "weight": clean_num(float(w_num)),
+                    "maxReps": mx_r,
+                    "repsList": list(rep_nums),
+                    "reps": "/".join(str(x) for x in rep_nums),
+                    "e1rm": round(float(w_num) * (1.0 + mx_r / 30.0), 1),
+                })
+
+    # Also append already-completed sheets in current active cycle!
+    for sheet_name in WORKOUT_SHEETS:
+        if sheet_name not in wb.sheetnames:
+            continue
+        ws = wb[sheet_name]
+        for key, _, aliases in TRACKED_SERIES_LIFTS:
+            ks = []
+            ls = []
+            p_tags = []
+            for r in range(8, 33):
+                ex_a = str(ws.cell(r, 1).value or "").strip()
+                st_d = str(ws.cell(r, 4).value or "").strip()
+                if ex_a in aliases and st_d == "正式":
+                    kv = ws.cell(r, 11).value
+                    lv = ws.cell(r, 12).value
+                    pv = ws.cell(r, 16).value
+                    if kv is not None and str(kv).strip() != "" and lv is not None and str(lv).strip() != "":
+                        wn = parse_last_numeric_weight(str(kv))
+                        rn = parse_last_numeric_reps(str(lv))
+                        if isinstance(wn, (int, float)) and isinstance(rn, int):
+                            ks.append(float(wn))
+                            ls.append(rn)
+                            if pv:
+                                p_tags.append(str(pv))
+            if ks and ls and not extract_sub_name(" ".join(p_tags)):
+                mx_w = clean_num(max(ks))
+                mx_r = max(ls)
+                short_s = sheet_name.split()[-1]
+                series_map[key].append({
+                    "label": f"轮{current_cycle}·{short_s}",
+                    "weight": mx_w,
+                    "maxReps": mx_r,
+                    "reps": "/".join(str(x) for x in ls),
+                    "e1rm": round(float(mx_w) * (1.0 + mx_r / 30.0), 1),
+                    "isCurrentCycle": True,
+                })
+
+    out = []
+    for key, short_lbl, _ in TRACKED_SERIES_LIFTS:
+        cleaned_pts = []
+        for pt in series_map[key]:
+            pt.pop("repsList", None)
+            pt["weight"] = clean_num(float(pt["weight"]))
+            cleaned_pts.append(pt)
+        if cleaned_pts:
+            out.append({
+                "id": key,
+                "shortName": short_lbl,
+                "points": cleaned_pts[-10:],
+            })
+    return out
 
 
 def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
@@ -463,13 +578,16 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
                         if cname == "高位下拉（中立／宽握）":
                             live_hist["高位下拉／辅助引体（二选一）"] = new_rec
 
-        warmup_r, stretch_r = find_routine_rows(ws)
+        warmup_r, stretch_r, timing_r = find_routine_rows(ws)
         excel_warmup = ""
         if warmup_r and ws.cell(warmup_r, 2).value is not None:
             excel_warmup = str(ws.cell(warmup_r, 2).value).strip()
         excel_stretch = ""
         if stretch_r and ws.cell(stretch_r, 2).value is not None:
             excel_stretch = str(ws.cell(stretch_r, 2).value).strip()
+        excel_timing = ""
+        if timing_r and ws.cell(timing_r, 2).value is not None:
+            excel_timing = str(ws.cell(timing_r, 2).value).strip()
 
         days.append(
             {
@@ -480,6 +598,7 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
                 "warmupTips": warmup_tips,
                 "excelWarmupNote": excel_warmup,
                 "excelStretchNote": excel_stretch,
+                "excelTimingNote": excel_timing,
                 "completedInExcel": completed,
                 "formalTotal": formal_total,
                 "exercises": exercises,
@@ -487,6 +606,7 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
         )
 
     rec_day = next((d["id"] for d in days if not d["completedInExcel"]), WORKOUT_SHEETS[0])
+    progress_series = extract_progress_series(wb, cycle)
 
     cardio_slots = [
         {
@@ -528,11 +648,12 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
                 stg["excelIncline"] = str(i_v).strip() if i_v is not None and str(i_v).strip() != "" else None
 
     plan_obj = {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "cycle": cycle,
         "generatedAt": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(timespec="seconds"),
         "recommendedDay": rec_day,
         "exerciseHistory": live_hist,
+        "progressSeries": progress_series,
         "days": days,
         "cardioTemplate": {
             "sheetName": "穿插 爬坡有氧",
@@ -577,6 +698,27 @@ def apply_logs_to_excel(logs_obj: dict, xlsx_path: str = MASTER_XLSX, mirror_pat
             if not r_data or not r_data.get("done"):
                 continue
             r_idx = int(r_str)
+            expected_ex = str(r_data.get("ex") or "").strip()
+            actual_ex = str(ws.cell(r_idx, 1).value or "").strip()
+            # Anti-row-shift guard: verify Column A exercise name before writing!
+            if expected_ex and actual_ex != expected_ex:
+                exp_type = str(r_data.get("setType") or "").strip()
+                exp_num = r_data.get("setNum")
+                relocated = None
+                for cand_r in range(8, 35):
+                    c_ex = str(ws.cell(cand_r, 1).value or "").strip()
+                    c_st = str(ws.cell(cand_r, 4).value or "").strip()
+                    c_nm = ws.cell(cand_r, 5).value
+                    if c_ex == expected_ex and (not exp_type or c_st == exp_type):
+                        if exp_num is None or str(clean_num(c_nm)) == str(clean_num(exp_num)):
+                            relocated = cand_r
+                            break
+                if relocated is None:
+                    print(f"[WARN] Row-shift guard blocked write on {sheet_name} R{r_idx}: expected '{expected_ex}', found '{actual_ex}'")
+                    continue
+                print(f"[INFO] Row-shift guard relocated {sheet_name} '{expected_ex}' ({exp_type}#{exp_num}) R{r_idx} -> R{relocated}")
+                r_idx = relocated
+
             for col_idx, field in [(11, "k"), (12, "l"), (13, "m"), (14, "n"), (16, "p")]:
                 val = r_data.get(field)
                 if val is not None and str(val).strip() != "":
@@ -586,12 +728,36 @@ def apply_logs_to_excel(logs_obj: dict, xlsx_path: str = MASTER_XLSX, mirror_pat
                         updated_cells += 1
                         sheet_changed = True
 
-        warmup_r, stretch_r = find_routine_rows(ws)
+        warmup_r, stretch_r, timing_r = find_routine_rows(ws)
         for target_r, note_key in [(warmup_r, "warmupNote"), (stretch_r, "stretchNote")]:
             if target_r:
                 note_val = str(sess.get(note_key) or "").strip()
                 if note_val and ws.cell(target_r, 2).value != note_val:
                     ws.cell(target_r, 2).value = note_val
+                    updated_cells += 1
+                    sheet_changed = True
+
+        if timing_r:
+            dur_s = int(sess.get("durationSec") or 0)
+            rest_s = int(sess.get("totalRestSec") or 0)
+            rec_mode = bool(sess.get("recoveryMode"))
+            dur_src = str(sess.get("durationSource") or "")
+            t_parts = []
+            if dur_s > 0:
+                dm, ds = divmod(dur_s, 60)
+                src_tag = "（首末组自动估算）" if dur_src == "auto" else ""
+                t_parts.append(f"总耗时 {dm}分{ds:02d}秒{src_tag}")
+            if rest_s > 0:
+                rm, rs = divmod(rest_s, 60)
+                t_parts.append(f"累计组休 {rm}分{rs:02d}秒")
+            if rec_mode:
+                t_parts.append("[恢复保护模式]")
+            if sess.get("date"):
+                t_parts.append(f"日期 {sess.get('date')}")
+            if t_parts:
+                timing_str = " ｜ ".join(t_parts)
+                if ws.cell(timing_r, 2).value != timing_str:
+                    ws.cell(timing_r, 2).value = timing_str
                     updated_cells += 1
                     sheet_changed = True
 
@@ -1228,15 +1394,18 @@ def apply_close_round(xlsx_path: str = MASTER_XLSX, deload: bool = False, force:
 
         w_note = str(d.get("excelWarmupNote") or "").strip()
         s_note = str(d.get("excelStretchNote") or "").strip()
-        if w_note or s_note:
+        t_note = str(d.get("excelTimingNote") or "").strip()
+        if w_note or s_note or t_note:
             cur_r += 1
             parts = []
+            if t_note:
+                parts.append(t_note)
             if w_note:
                 parts.append(f"热身：{w_note}")
             if s_note:
                 parts.append(f"拉伸：{s_note}")
             ws_hist.cell(cur_r, 1).value = f"{today_d}｜自主{short_s}(轮{summary['currentCycle']})"
-            ws_hist.cell(cur_r, 3).value = "练前热身 / 练后拉伸"
+            ws_hist.cell(cur_r, 3).value = "训练时长 / 热身与拉伸"
             ws_hist.cell(cur_r, 4).value = "热身/拉伸"
             ws_hist.cell(cur_r, 12).value = " ｜ ".join(parts)
             ws_hist.cell(cur_r, 13).value = "已记录"
@@ -1258,8 +1427,8 @@ def apply_close_round(xlsx_path: str = MASTER_XLSX, deload: bool = False, force:
                     cell = ws.cell(r, c)
                     if not isinstance(cell, openpyxl.cell.cell.MergedCell):
                         cell.value = None
-        warmup_r, stretch_r = find_routine_rows(ws)
-        for target_r in (warmup_r, stretch_r):
+        warmup_r, stretch_r, timing_r = find_routine_rows(ws)
+        for target_r in (warmup_r, stretch_r, timing_r):
             if target_r:
                 ws.cell(target_r, 2).value = None
 
@@ -1361,11 +1530,47 @@ def cmd_close_round(args):
         print(f"[OK] 已将第 {new_plan['cycle']} 轮全新处方推送至手机云端！")
 
 
+def cmd_doctor(_args):
+    print("=== Gym Companion & Excel Ledger Health Doctor ===")
+    paths = [MASTER_XLSX] + [p for p in MIRROR_XLSX_PATHS if os.path.exists(os.path.dirname(p))]
+    hashes = {}
+    for p in paths:
+        if os.path.exists(p):
+            hashes[p] = hashlib.sha256(open(p, "rb").read()).hexdigest()[:12]
+        else:
+            hashes[p] = "MISSING"
+    uniq = set(hashes.values())
+    print(f"[1/5] Mirror SHA-256 parity ({len(paths)} files): {'OK' if len(uniq) == 1 and 'MISSING' not in uniq else 'MISMATCH!'} -> {hashes}")
+
+    wb = openpyxl.load_workbook(MASTER_XLSX, data_only=False)
+    cyc = detect_cycle(wb)
+    formal_sum = sum(1 for s in WORKOUT_SHEETS for r in range(8, 35) if wb[s].cell(r, 4).value == "正式")
+    c16_formula = wb["肌群覆盖统计"].cell(16, 3).value if "肌群覆盖统计" in wb.sheetnames else None
+    print(f"[2/5] Cycle={cyc} | Formal sets={formal_sum} | C16 formula={c16_formula}")
+
+    dv_1a = [str(dv.sqref) for dv in wb["1 上肢A"].data_validations.dataValidation]
+    dv_3b = [str(dv.sqref) for dv in wb["3 上肢B"].data_validations.dataValidation]
+    r_rows = {s: find_routine_rows(wb[s]) for s in WORKOUT_SHEETS}
+    print(f"[3/5] DataValidations: 1A={dv_1a}, 3B={dv_3b} | RoutineRows={r_rows}")
+
+    plan = export_plan_from_excel(MASTER_XLSX)
+    print(f"[4/5] Exported schemaVersion={plan['schemaVersion']} | recommendedDay={plan['recommendedDay']} | progressSeries={[s['shortName'] + ':' + str(len(s['points'])) for s in plan.get('progressSeries', [])]}")
+
+    try:
+        cfg = load_local_cfg()
+        gist = github_api("GET", f"https://api.github.com/gists/{cfg['gistId']}", cfg["token"])
+        files = list(gist.get("files", {}).keys())
+        print(f"[5/5] Private Gist ({cfg['gistId'][:8]}...) reachable: OK | files={files}")
+    except Exception as e:
+        print(f"[5/5] Private Gist check failed: {e}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Excel <-> Gym PWA Sync Bridge")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("export")
+    sub.add_parser("doctor")
 
     p_deploy = sub.add_parser("deploy-github")
     p_deploy.add_argument("--token", default="")
@@ -1391,6 +1596,8 @@ def main():
     args = parser.parse_args()
     if args.cmd == "export":
         cmd_export(args)
+    elif args.cmd == "doctor":
+        cmd_doctor(args)
     elif args.cmd == "deploy-github":
         cmd_deploy_github(args)
     elif args.cmd == "init-gist":

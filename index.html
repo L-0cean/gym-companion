@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body>
   <header class="topbar">
@@ -22,6 +22,7 @@
       </div>
       <div class="topbar-actions">
         <button class="icon-btn hidden" id="btnEnableNotif" title="开启切后台到点横幅提醒">🔔</button>
+        <button class="icon-btn" id="btnOpenProgress" title="查看主项进步曲线与晨重">📈</button>
         <button class="icon-btn" id="btnRefreshCloud" title="从云端拉取最新计划">🔄</button>
         <button class="sync-pill" id="btnOpenSettings">
           <span class="dot" id="syncDot"></span>
@@ -46,9 +47,10 @@
       <div class="timer-progress-fill" id="timerProgressFill"></div>
     </div>
     <div class="timer-dock-inner">
-      <div class="timer-info">
+      <div class="timer-info" id="timerInfoJump" title="点击滚回当前训练卡片">
         <div class="timer-label" id="timerLabel">组间休息</div>
         <div class="timer-digits" id="timerDigits">02:00</div>
+        <div class="timer-next-hint hidden" id="timerNextHint"></div>
         <div class="timer-submeta" id="timerSubMeta"></div>
       </div>
       <div class="timer-controls">
@@ -76,6 +78,12 @@
         <label class="field-label" for="inputGithubToken">GitHub Token（仅勾选 gist 权限）</label>
         <input class="text-input" id="inputGithubToken" type="password" placeholder="ghp_... 或 github_pat_..." autocomplete="off" />
 
+        <label class="field-label" for="selectRotationOrder">轮转标签顺序（第 7 轮可一键切交叉护腰版）</label>
+        <select class="text-input" id="selectRotationOrder">
+          <option value="standard">现行顺序：1 上肢A → 2 下肢A → 3 上肢B → 4 下肢B</option>
+          <option value="cross_lower_first">交叉护腰：2 下肢A → 3 上肢B → 4 下肢B → 1 上肢A</option>
+        </select>
+
         <div class="modal-btn-row">
           <button class="primary-btn" id="btnSaveSyncConfig">保存并测试连接</button>
           <button class="ghost-btn" id="btnResetLocalDay">重置当前页未同步修改</button>
@@ -85,10 +93,32 @@
     </div>
   </div>
 
+  <!-- 主项进步趋势 & 晨重记录弹窗（按需打开，练中零干扰） -->
+  <div class="modal-backdrop hidden" id="progressModal">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2>📈 力量进步曲线 &amp; 晨重追踪</h2>
+        <button class="close-btn" id="btnCloseProgress">✕</button>
+      </div>
+      <div class="modal-body" id="progressModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 练完同步战报汇总弹窗 -->
+  <div class="modal-backdrop hidden" id="reportModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🎉 今日训练完成战报</h2>
+        <button class="close-btn" id="btnCloseReport">✕</button>
+      </div>
+      <div class="modal-body" id="reportModalBody"></div>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast -->
   <div class="toast hidden" id="toast"></div>
 
-  <script src="./exercises_db.js?v=10"></script>
-  <script src="./app.js?v=10"></script>
+  <script src="./exercises_db.js?v=11"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>
