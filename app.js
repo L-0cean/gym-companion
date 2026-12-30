@@ -1049,8 +1049,11 @@
         const remotePlan = JSON.parse(data.files['plan_state.json'].content);
         const prevCycle = planState ? planState.cycle : null;
         savePlanLocal(remotePlan);
-        // Switch automatically to recommendedDay if cycle advanced or initial load
+        // Switch automatically to recommendedDay and plan rotationOrder if cycle advanced or initial load
         if (!uiState.currentDayId || (prevCycle && remotePlan.cycle !== prevCycle)) {
+          if (remotePlan.rotationOrder) {
+            uiState.rotationOrder = remotePlan.rotationOrder;
+          }
           uiState.currentDayId = remotePlan.recommendedDay || remotePlan.days[0].id;
           uiState.expandedCards = {};
           saveUiState();

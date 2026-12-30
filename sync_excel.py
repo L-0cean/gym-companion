@@ -56,6 +56,7 @@ HISTORY_NAME_ALIASES = {
     "高位下拉（中立／宽握）": ["高位下拉（中立／宽握）", "高位下拉／辅助引体（二选一）"],
     "高位下拉／辅助引体（二选一）": ["高位下拉／辅助引体（二选一）", "高位下拉（中立／宽握）"],
     "中立握高位下拉": ["高位下拉（中立／宽握）", "高位下拉／辅助引体（二选一）"],
+    "辅助引体向上": ["辅助引体向上"],
     "辅助引体向上（额外试做）": ["辅助引体向上"],
     "绳索三头下压": ["绳索三头下压（双手绳索）"],
     "绳索三头下压（双手绳索）": ["绳索三头下压（双手绳索）"],
@@ -67,6 +68,7 @@ HISTORY_NAME_ALIASES = {
     "保加利亚分腿蹲": ["保加利亚分腿蹲"],
     "俯卧腿弯举": ["俯卧腿弯举"],
     "腿弯举": ["俯卧腿弯举"],
+    "坐姿腿弯举": ["坐姿腿弯举"],
     "坐姿腿弯举（机器替代）": ["坐姿腿弯举"],
     "史密斯机单腿提踵（垫高）": ["史密斯机单腿提踵（垫高）／替代提踵"],
     "史密斯机单腿提踵（垫高）／替代提踵": ["史密斯机单腿提踵（垫高）／替代提踵"],
@@ -605,7 +607,14 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
             }
         )
 
-    rec_day = next((d["id"] for d in days if not d["completedInExcel"]), WORKOUT_SHEETS[0])
+    rotation_order = "cross_lower_first" if cycle >= 7 else "standard"
+    if rotation_order == "cross_lower_first":
+        order_ids = ["2 下肢A", "3 上肢B", "4 下肢B", "1 上肢A"]
+        by_id = {d["id"]: d for d in days}
+        ordered_days = [by_id[i] for i in order_ids if i in by_id] + [d for d in days if d["id"] not in order_ids]
+    else:
+        ordered_days = days
+    rec_day = next((d["id"] for d in ordered_days if not d["completedInExcel"]), ordered_days[0]["id"])
     progress_series = extract_progress_series(wb, cycle)
 
     cardio_slots = [
@@ -650,6 +659,7 @@ def export_plan_from_excel(xlsx_path: str = MASTER_XLSX) -> dict:
     plan_obj = {
         "schemaVersion": 4,
         "cycle": cycle,
+        "rotationOrder": rotation_order,
         "generatedAt": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(timespec="seconds"),
         "recommendedDay": rec_day,
         "exerciseHistory": live_hist,
@@ -1339,6 +1349,7 @@ def apply_close_round(xlsx_path: str = MASTER_XLSX, deload: bool = False, force:
     shutil.copy2(xlsx_path, backup_path)
 
     wb = openpyxl.load_workbook(xlsx_path, data_only=False)
+    formal_before = sum(1 for name in WORKOUT_SHEETS for r in range(8, 35) if wb[name].cell(r, 4).value == "正式")
     plan = export_plan_from_excel(xlsx_path)
     ws_hist = wb["历史训练实录"]
     cur_r = ws_hist.max_row
@@ -1466,9 +1477,9 @@ def apply_close_round(xlsx_path: str = MASTER_XLSX, deload: bool = False, force:
                 if not isinstance(cell, openpyxl.cell.cell.MergedCell):
                     cell.value = None
 
-    formal_sum = sum(1 for name in WORKOUT_SHEETS for r in range(8, 32) if wb[name].cell(r, 4).value == "正式")
-    if formal_sum != 61:
-        raise RuntimeError(f"Formal set count integrity check failed: expected 61, got {formal_sum}")
+    formal_sum = sum(1 for name in WORKOUT_SHEETS for r in range(8, 35) if wb[name].cell(r, 4).value == "正式")
+    if formal_sum != formal_before:
+        raise RuntimeError(f"Formal set count integrity check failed: expected {formal_before}, got {formal_sum}")
 
     wb.save(xlsx_path)
 
